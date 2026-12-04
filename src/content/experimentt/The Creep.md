@@ -52,7 +52,7 @@ She tries to whisper something weakly but it comes out as a pitiful groan more t
 
 She groans again, "R-r-ryan... is... J-jeremy o-okay?"
 
-Ryan's heart sinks as his blood runs cold. Not Jeremy. Anything Jeremy. Not now. His hand begins to shake profusely—thankfully she can't move her eyes down far enough to see. 
+Ryan's heart sinks as his blood runs cold. Not Jeremy. Anything but Jeremy. Not now. His hand begins to shake profusely—thankfully she can't move her eyes down far enough to see. 
 
 "He's," Ryan starts, every answer feeling like the worst possible answer, "He's..."
 

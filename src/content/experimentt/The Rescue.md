@@ -92,19 +92,11 @@ Chloe resists by pulling her arm away, "Ryan, I'm not asking. Let's go."
 
 "You... you can't," he says unconfidently.
 
-Immediately she grabs the front of his jacket, her force surprising Ryan a bit, "My father and brother are in there right now. I... I can't sit by and do nothing. Not after my mother got taken."
+Immediately she grabs the front of his jacket, her force surprising Ryan a bit, "My father and brother are in there right now. I... I can't sit by and do nothing. Don't you think I know what's going on in there."
 
-"She was taken?" Ryan gasps weakly.
+Ryan averts his eyes and purses his lips, the visceral reaction overtaking any hesitancy he had to display it, "No you don't."
 
-Chloe nods, averting her eyes, "Yeah, she was taken away before I got here. It's been three days now."
-
-Ryan's fist clenches at the mere thought of what could have happened. If she was taken by that creep then... it's probably... he can't take it anymore.
-
-"Come on," Chloe asserts, letting go of Ryan's jacket, "Let's go find some vehicles."
-
-"But—but," Ryan stutters, the knife in his hand shaking at how much his hand refuses to remain still, "your mother!"
-
-She turns her back and takes a single step away, "Don't you think I know that?! Of course, I want to look for her, but if I do that, then it'll put everyone else at risk. If the doctor comes back... then..."
+Chloe stares at him for moment with an unreadable expression. Eventually she lets him go, "Come on, let's go find some vehicles."
 
 For some odd reason, Chloe's exclamation seems to have calmed Ryan down. His hand stops shaking and his heart returns to a more comprehensible pace, all because of a single outburst. It perplexes him, yet understanding it feels trivial compared to what needs to be done. Instead of dwelling on it, Ryan walks forward and catches up with Chloe, "Let's go."
 
