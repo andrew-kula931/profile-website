@@ -346,7 +346,7 @@ Jenks voice comes back quickly and even more hushed, "Perfect. Come to the Eagle
 
 "Why?" Markus asks incredulously.
 
-"I'm walking the scene from afar... Experiment T is here."
+"I'm watching the scene from afar... Experiment T is here."
 
 Markus goes silent.
 

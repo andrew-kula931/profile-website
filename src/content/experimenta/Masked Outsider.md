@@ -54,11 +54,11 @@ The other man cocks his head to side briefly as if amused by the comment. He the
 
 Ryan remains still and silent—his eyes glaring coldly into the man's mask.
 
-Vincenzo continues with a small nod of his head, "You're likely looking for direction right about now. Natural this is just a suggestion and is offered completely at your digression—your choice. I simply believe that doing this will not just resolve problems for you, but also for everyone in this city."
+Vincenzo continues with a small nod of his head, "You're likely looking for direction right about now. Naturally, this is just a suggestion and is offered completely at your digression—your choice. I simply believe that doing this will not just resolve problems for you, but also for everyone in this city."
 
 The conversation halts allowing Ryan some time to answer or even rebuttal, but the stoic man doesn't take it. The discussion resumes only after ten seconds of silence.
 
-"I see how it is," Vincenzo comments to himself, "Very well then, I believe it would be within your best interests to hunt down a particular individual in this city. You're likely thinking of a particular doctor, I can't blame you given what you found in there, but he is not the target that is most detrimental to this city."
+"I see how it is," Vincenzo comments to himself, "Very well then, I believe it would be within your best interests to hunt down a particular individual in this city. You're likely thinking of a particular doctor, I can't blame you given what you found in there, but he is not the target that is most detrimental to this city. To hunt him down, you must first eliminate the danger he poses to the city. After that, you will be free to confront him yourself."
 
 Ryan's gaze moves away from Vincenzo and stares off in the distance. Even when Markus traces the line of sight, he doesn't find anything there but empty street and forlorn city. The man then sighs and says, "I see."
 
@@ -162,7 +162,7 @@ Markus inspects both of them but can't figure out what could have caused such a 
 
 "Why should I even consider doing that?" Markus inquires.
 
-Vincenzo doesn't stall, "To defeat Volker of course. Save the world in way."
+Vincenzo doesn't stall, "To defeat Volker of course. Save the world in a way."
 
 "Volker..." Markus echoes, "Are you saying that Volker—that thing—is in the capital."
 
@@ -170,13 +170,13 @@ Vincenzo doesn't stall, "To defeat Volker of course. Save the world in way."
 
 Markus takes a step back and looks away. He's not trying to be defensive, but when his intentions are put so plainly out there, it makes him wonder if he's being conspicuous about it. Wait a minute. It doesn't matter if people know, he's going to get back at the Cult no matter what. If this masked outsider is willing to aid him in that mission, well, a lead is a lead.
 
-"Maybe you could start by asking so of my questions, and then you'll offer some assurances," Markus demands, "I'm not in the business of following stranger's directions without reason."
+"Maybe you could start by answering some of my questions, and then you'll offer some assurances," Markus demands, "I'm not in the business of following stranger's directions without reason."
 
 Vincenzo chuckles as he glances at Ryan, "I guess the flare was an exception, but I digress. Please, ask away."
 
 The backhanded comment gives Markus pause, but he shakes it off, checks to see if he spots Jenks on any nearby buildings, and prepares his questions. He doesn't actually find Jenks, but his trust still remains that he'll get supportive fire if these questions come out more insulting than he intends.
 
-Markus clears his throat and holds out a single finger, "First. Volker appeared to me twice recently and told me to die. I haven't seem it since. Likewise, I was also invisible to parasites for a time. Do you know anything about these events?"
+Markus clears his throat and holds out a single finger, "First. Volker appeared to me twice recently and told me to die. I haven't seen it since. Likewise, I was also invisible to parasites for a time. Do you know anything about these events?"
 
 "It's because—" Ryan starts before cutting himself off.
 
@@ -184,7 +184,7 @@ Vincenzo waits to see if Ryan will volunteer any more information, but when none
 
 "But that didn't happen," Markus guess, "Experiment A was stripped from me."
 
-"That is correct," Vincenzo agrees, "Instead of an Experiment being born, it was simply being extracted and returned to the custody of the Organization. I wouldn't expect to encounter Volker itself anytime soon. Volker's priorities are likely... elsewhere."
+"That is correct," Vincenzo agrees, "Instead of an Experiment being born, it was simply being extracted and returned to the custody of the Organization. I wouldn't expect to encounter Volker itself anytime soon. By this point, Volker's priorities are likely... elsewhere."
 
 "How do you know that," Markus interjects fiercely, "Both about Volker and about how Experiment A was stripped from me. I never told anyone about that."
 
@@ -202,13 +202,13 @@ Markus shifts uncomfortably, his aching joints, sore muscles, and agonizing rib 
 
 "Okay..." he trails off, "If your information network is so vast, what am I supposed to do about the famine?"
 
-"Track down the one who started it," Vincenzo responds immediately, "I am willing to wager that the one who started it, has a cure for it."
+"Track down the one who started it," Vincenzo responds immediately, "Or you can find someone who's capable of reverting its effects."
 
 "And who is that?"
 
 Vincenzo turns to Ryan, "He knows."
 
-All eyes turn towards the black jacket wearing, intention withholding, ill spoken, self-proclaimed Experiment. Markus doesn't mince his words on this one, "Tell who it is. People are dying."
+All eyes turn towards the black jacket wearing, intention withholding, ill spoken, self-proclaimed Experiment. Markus doesn't mince his words on this one, "Tell me who it is. People are dying."
 
 Averting his eyes like usual, Ryan takes on the demeanor of shy high school student for a split second. It's likely just Markus' limited exposure to genuinely shy people, but he hasn't seen someone so unwilling to speak since that part of his own life... maybe that's projecting though... regardless, the man doesn't formulate a response very quickly.
 
@@ -226,7 +226,7 @@ Looking up slowly, Ryan's eyes return to the dead, apathetic looks he usually ho
 
 "While eliminating the Organization," Vincenzo adds.
 
-Brushing the comment off with a shrug, Markus nods his head, "Yeah... I guess."
+Brushing the comment off, Markus waves his hand, "Yeah, but the Organization will still exist after all this—these people won't if they're dead."
 
 "Very well," Vincenzo decides as he takes a few steps towards the entrance of the former faction base, "You will gain the most success by investigating the source of the fungus."
 
@@ -240,7 +240,7 @@ The masked man shakes his head and takes a few more steps away, "If I give you t
 
 Markus opens his mouth.
 
-"And no one else does either," Vincenzo answers quickly, "Now. Run along. I've determined that resolving this famine will convict you of my efforts. You will agree to head to the capital in due time; there's no need to rush."
+"And no one else recognizes it either," Vincenzo answers quickly, "Now. Run along. I've determined that resolving this famine will convict you of my efforts. You will agree to head to the capital in due time; there's no need to rush."
 
 Following this statement, Vincenzo departs around the corner of the gate. Markus doesn't feel quite satisfied with the conversation, so he presses forward while groaning to reach the wall before the man completely vanishes. To his dismay, however, Vincenzo is nowhere to found on the other side. Whether he actually disappeared or simply found a hiding place Markus doesn't see doesn't matter—Vincenzo is gone for the moment he doesn't seem like the type of person to be found easily.
 
