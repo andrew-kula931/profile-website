@@ -16,9 +16,9 @@ Over the next few weeks, he received a plethora of messages from Reign and every
 
 He had never told anyone where he lived, so no one actually visited him for the first few days. The expectation was to never be visited—unless Experiment T came back—but that assumption was shattered when Jenks appeared at his doorstep.
 
-Jenks, being a strictly superior info-broker to Misty, kept Markus up to date on the current events around the city.
+Jenks, being a strictly superior info-broker to Misty, kept Markus up to date on the current events around the city. They even parsed over the laptop's contents for any additional information. The personal device seemed to be owned by the same scientist that got murdered, but no matter how hard they searched, they couldn't find anything that didn't already know.
 
-Apparently, people assumed Markus died, so Jenks had to carefully send in a tip to Reign just to let everyone know that he was still kicking. Why everyone took such an interest in Markus, he has no idea, but alas he became a pretty popular topic even if no one actually did anything about it.
+On a different note, apparently, people assumed Markus died, so Jenks had to carefully send in a tip to Reign just to let everyone know that he was still kicking. Why everyone took such an interest in Markus, he has no idea, but alas he became a pretty popular topic even if no one actually did anything about it.
 
 Furthermore, the hostage situation and subsequent HoV security break became public knowledge. Additionally, people somehow discovered that they were hiding a dangerous person and allowed them to escape. Markus never told anyone but Cleo about the cultist, so it begged the question of how anyone figured that out. The reality of the situation, however, was that Cleo's authority and the House of Vegas' position were in question. People still wanted to gamble, but with the threat of a monster on the loose that could wipe out an entire security detail in one go, the HoV's business took a major hit.
 
