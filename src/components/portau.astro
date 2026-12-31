@@ -1,0 +1,1503 @@
+---
+const baseUrl = "/profile-website";
+const ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+---
+
+<section
+  id="portau-root"
+  data-base-url={baseUrl}
+  class="flex flex-col gap-3 sm:gap-4"
+  aria-label="Portau Card Game"
+>
+  <!-- Top Scoreboard & Controls -->
+  <div
+    class="flex flex-col gap-2.5 rounded-xl border border-stone-300/80 bg-stone-50/90 p-3 shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-slate-900/85 sm:p-3.5"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Live Scoreboard -->
+      <div class="flex flex-wrap items-center gap-3 sm:gap-5 font-mono text-xs sm:text-sm">
+        <div class="flex items-center gap-2 rounded-lg border border-sky-400/35 bg-sky-500/10 px-2.5 py-1">
+          <span class="h-2 w-2 rounded-full bg-sky-500"></span>
+          <span class="text-[11px] uppercase tracking-wider text-stone-600 dark:text-slate-300">You</span>
+          <span id="pt-score-player" class="min-w-[2ch] font-bold tabular-nums text-stone-900 dark:text-white">0</span>
+        </div>
+
+        <div class="flex items-center gap-2 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1">
+          <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+          <span class="text-[11px] uppercase tracking-wider text-stone-600 dark:text-slate-300">Bot</span>
+          <span id="pt-score-bot" class="min-w-[2ch] font-bold tabular-nums text-stone-900 dark:text-white">0</span>
+        </div>
+
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">Board</span>
+          <span id="pt-filled" class="font-bold tabular-nums text-stone-900 dark:text-white">1/13</span>
+        </div>
+
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">Deck</span>
+          <span id="pt-deck" class="font-bold tabular-nums text-stone-900 dark:text-white">47</span>
+        </div>
+
+        <div class="hidden md:flex items-baseline gap-1.5 border-l border-stone-300/80 pl-4 dark:border-slate-700">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">W/L/D</span>
+          <span id="pt-record" class="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">0/0/0</span>
+        </div>
+      </div>
+
+      <!-- Difficulty selector -->
+      <div
+        role="group"
+        aria-label="Bot difficulty"
+        class="inline-flex rounded-lg border border-stone-300/80 bg-stone-200/70 p-0.5 dark:border-slate-700 dark:bg-slate-800/80"
+      >
+        <button type="button" data-pt-diff="casual" aria-pressed="false" class="pt-mode-btn rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold transition-all cursor-pointer">
+          Casual
+        </button>
+        <button type="button" data-pt-diff="tactical" aria-pressed="true" class="pt-mode-btn rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold transition-all cursor-pointer">
+          Tactical
+        </button>
+        <button type="button" data-pt-diff="master" aria-pressed="false" class="pt-mode-btn rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold transition-all cursor-pointer">
+          Master
+        </button>
+      </div>
+    </div>
+
+    <!-- Action row -->
+    <div class="flex flex-wrap items-center gap-2 border-t border-stone-200/90 pt-2.5 dark:border-slate-800">
+      <button type="button" id="pt-new" class="pt-btn pt-btn--primary">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        <span>New Match</span>
+      </button>
+
+      <span id="pt-turn-pill" class="pt-turn-pill pt-turn-pill--player">
+        Your Turn
+      </span>
+
+      <span
+        id="pt-status"
+        role="status"
+        aria-live="polite"
+        class="ml-auto text-xs font-medium text-stone-600 dark:text-slate-300"
+      ></span>
+    </div>
+  </div>
+
+  <!-- Portau Table -->
+  <div class="relative overflow-hidden rounded-2xl border border-stone-400/50 shadow-xl dark:border-slate-700/80">
+    <div id="pt-table" class="pt-table select-none">
+      <!-- Bot Hand (Hands-Up) -->
+      <div class="pt-hand-panel pt-hand-panel--bot">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+            <span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-200/90">
+              Bot Hand <span class="text-slate-400">(visible)</span>
+            </span>
+          </div>
+          <span id="pt-bot-thinking" class="hidden font-mono text-[11px] text-amber-300">
+            Thinking...
+          </span>
+        </div>
+        <div id="pt-bot-hand" class="pt-hand-row pt-hand-row--bot" aria-label="Bot's visible hand"></div>
+      </div>
+
+      <!-- 13-Slot Board -->
+      <div class="my-3 sm:my-4 flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-200/85">
+            Board (A → K)
+          </span>
+          <span
+            id="pt-preview-chip"
+            class="min-h-[1.25rem] font-mono text-[11px] font-semibold text-sky-200/95"
+          ></span>
+        </div>
+
+        <div id="pt-board" class="pt-board" aria-label="Portau 13-slot board">
+          {ranks.map((label, idx) => (
+            <button
+              type="button"
+              data-pt-slot={String(idx)}
+              aria-label={`Slot ${label}`}
+              class="pt-slot"
+            >
+              <span class="pt-slot-rank">{label}</span>
+              <span class="pt-slot-pts" data-pt-slot-pts></span>
+              <span class="pt-slot-owner" data-pt-slot-owner></span>
+            </button>
+          ))}
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-1 font-mono text-[10px] sm:text-[11px] text-slate-300/85">
+          <span class="flex items-center gap-1"><span class="pt-legend-dot bg-amber-400/80"></span> Edge: +2</span>
+          <span class="flex items-center gap-1"><span class="pt-legend-dot bg-sky-400/85"></span> Unequal: +4</span>
+          <span class="flex items-center gap-1"><span class="pt-legend-dot bg-emerald-400/90"></span> Equidistant: +7</span>
+          <span class="flex items-center gap-1"><span class="pt-legend-dot bg-violet-400/90"></span> Steal Joker: 0</span>
+        </div>
+      </div>
+
+      <!-- Player Hand -->
+      <div class="pt-hand-panel pt-hand-panel--player">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-sky-400"></span>
+            <span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-100">
+              Your Hand
+            </span>
+          </div>
+          <span id="pt-trades-left" class="font-mono text-[11px] text-slate-300/90">
+            Trades left: 4
+          </span>
+        </div>
+
+        <div id="pt-player-hand" class="pt-hand-row pt-hand-row--player" aria-label="Your hand"></div>
+
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="pt-trade-btn" class="pt-table-btn" disabled>
+              Trade Selected (-1 pt)
+            </button>
+            <button type="button" id="pt-discard-all-btn" class="pt-table-btn pt-table-btn--warn" disabled>
+              Discard All (End Turn)
+            </button>
+          </div>
+          <span id="pt-hand-hint" class="text-[11px] text-slate-300/90">
+            Tap a card, then tap a glowing slot.
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Match End Overlay -->
+    <div
+      id="pt-win-overlay"
+      class="pt-win-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pt-win-title"
+    >
+      <div class="relative z-10 flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-amber-300/60 bg-stone-50/95 p-6 text-center shadow-2xl backdrop-blur-md dark:border-amber-400/40 dark:bg-slate-900/95">
+        <div id="pt-win-icon" class="flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300">
+          <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+            <path d="M4 22h16" />
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+          </svg>
+        </div>
+
+        <div>
+          <h2 id="pt-win-title" class="text-2xl font-bold tracking-tight text-stone-900 dark:text-white">
+            Match Over
+          </h2>
+          <p id="pt-win-subtitle" class="mt-1 text-xs font-medium text-stone-600 dark:text-slate-300"></p>
+        </div>
+
+        <div class="grid w-full grid-cols-2 gap-2.5 rounded-xl border border-stone-200 bg-stone-100/80 p-3 font-mono dark:border-slate-700/80 dark:bg-slate-800/80">
+          <div class="flex flex-col">
+            <span class="text-[10px] uppercase tracking-wider text-sky-600 dark:text-sky-400">You</span>
+            <span id="pt-win-player" class="text-xl font-bold text-stone-900 dark:text-white">0</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">Bot</span>
+            <span id="pt-win-bot" class="text-xl font-bold text-stone-900 dark:text-white">0</span>
+          </div>
+        </div>
+
+        <button type="button" id="pt-win-new" class="pt-btn pt-btn--primary w-full justify-center">
+          Play Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Moves & Official Rules -->
+  <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+    <details
+      open
+      class="group rounded-xl border border-stone-300/80 bg-stone-50/80 text-sm text-stone-700 dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-slate-300"
+    >
+      <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 font-medium text-stone-800 transition-colors hover:text-blue-600 dark:text-slate-200 dark:hover:text-sky-400">
+        <span>Match Log</span>
+        <svg class="h-4 w-4 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </summary>
+      <ul
+        id="pt-log"
+        class="max-h-40 space-y-1.5 overflow-y-auto border-t border-stone-200/80 px-4 py-2.5 font-mono text-[11px] leading-relaxed dark:border-slate-800"
+      ></ul>
+    </details>
+
+    <details
+      class="group rounded-xl border border-stone-300/80 bg-stone-50/80 text-sm text-stone-700 dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-slate-300"
+    >
+      <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 font-medium text-stone-800 transition-colors hover:text-blue-600 dark:text-slate-200 dark:hover:text-sky-400">
+        <span>Portau Rules</span>
+        <svg class="h-4 w-4 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </summary>
+      <div class="space-y-1.5 border-t border-stone-200/80 px-4 py-3 text-xs leading-relaxed dark:border-slate-800">
+        <ul class="list-disc space-y-1 pl-4">
+          <li><strong>Hands-up:</strong> Both you and the bot keep 4 visible cards drawn from a 56-card deck (52 standard + 4 Jokers).</li>
+          <li><strong>Placement:</strong> Normal cards go only on their matching open slot (A–K). Jokers can go on <em>any</em> open slot.</li>
+          <li><strong>Scoring:</strong> <strong>+2</strong> if not between two cards; <strong>+4</strong> if between two cards at unequal distances; <strong>+7</strong> if equidistant from its nearest left &amp; right neighbors.</li>
+          <li><strong>Stealing Jokers:</strong> Play a natural card onto a slot occupied by a Joker to steal the Joker into your hand (0 points, ends turn).</li>
+          <li><strong>Trade 1:</strong> Spend <strong>1 point</strong> to swap a card (up to 4/turn; freshly drawn cards cannot be re-traded the same turn).</li>
+          <li><strong>Discard All:</strong> Discard your hand and draw 4 fresh cards for 0 points (ends your turn).</li>
+        </ul>
+        <p class="pt-1 text-[11px] text-stone-500 dark:text-slate-400">
+          Based on the official
+          <a href="https://www.warframe.com/en/portau-rules" target="_blank" rel="noopener noreferrer" class="underline hover:text-blue-600 dark:hover:text-sky-400">Warframe Portau Rules</a>.
+        </p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<style>
+  .pt-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(120, 113, 108, 0.32);
+    background: rgba(245, 245, 244, 0.95);
+    padding: 0.375rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgb(41, 37, 36);
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease, opacity 140ms ease;
+    white-space: nowrap;
+  }
+
+  .pt-btn:hover:not(:disabled) {
+    background: rgb(231, 229, 228);
+  }
+
+  .pt-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  .pt-btn--primary {
+    border-color: rgb(29, 78, 216);
+    background: rgb(37, 99, 235);
+    color: white;
+  }
+
+  .pt-btn--primary:hover:not(:disabled) {
+    background: rgb(29, 78, 216);
+  }
+
+  :global(.dark) .pt-btn {
+    border-color: rgba(71, 85, 105, 0.8);
+    background: rgba(30, 41, 59, 0.9);
+    color: rgb(226, 232, 240);
+  }
+
+  :global(.dark) .pt-btn--primary {
+    border-color: rgb(56, 189, 248);
+    background: rgb(37, 99, 235);
+    color: white;
+  }
+
+  .pt-mode-btn {
+    color: rgb(87, 83, 78);
+  }
+
+  .pt-mode-btn[aria-pressed="true"] {
+    background: rgb(41, 37, 36);
+    color: rgb(250, 250, 249);
+  }
+
+  :global(.dark) .pt-mode-btn {
+    color: rgb(148, 163, 184);
+  }
+
+  :global(.dark) .pt-mode-btn[aria-pressed="true"] {
+    background: rgb(37, 99, 235);
+    color: white;
+  }
+
+  .pt-turn-pill {
+    border-radius: 9999px;
+    padding: 0.2rem 0.65rem;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .pt-turn-pill--player {
+    background: rgba(14, 165, 233, 0.16);
+    color: rgb(3, 105, 161);
+    border: 1px solid rgba(14, 165, 233, 0.4);
+  }
+
+  :global(.dark) .pt-turn-pill--player {
+    background: rgba(56, 189, 248, 0.18);
+    color: rgb(125, 211, 252);
+  }
+
+  .pt-turn-pill--bot {
+    background: rgba(245, 158, 11, 0.18);
+    color: rgb(180, 83, 9);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+  }
+
+  :global(.dark) .pt-turn-pill--bot {
+    background: rgba(251, 191, 36, 0.18);
+    color: rgb(253, 224, 71);
+  }
+
+  .pt-turn-pill--done {
+    background: rgba(16, 185, 129, 0.16);
+    color: rgb(4, 120, 87);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+  }
+
+  :global(.dark) .pt-turn-pill--done {
+    color: rgb(110, 231, 183);
+  }
+
+  /* Orokin-inspired indigo/slate table */
+  .pt-table {
+    position: relative;
+    padding: 0.75rem;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(212, 168, 67, 0.12), transparent 55%),
+      radial-gradient(ellipse at 50% 100%, rgba(56, 189, 248, 0.08), transparent 55%),
+      linear-gradient(165deg, #1d2b44 0%, #162238 55%, #0f172a 100%);
+    box-shadow: inset 0 2px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  @media (min-width: 640px) {
+    .pt-table {
+      padding: 1.125rem;
+    }
+  }
+
+  .pt-hand-panel {
+    border-radius: 0.875rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(15, 23, 42, 0.36);
+    padding: 0.65rem 0.75rem;
+  }
+
+  .pt-hand-panel--player {
+    border-color: rgba(56, 189, 248, 0.25);
+  }
+
+  .pt-hand-panel--bot {
+    border-color: rgba(251, 191, 36, 0.2);
+  }
+
+  .pt-hand-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 76px;
+  }
+
+  @media (min-width: 640px) {
+    .pt-hand-row {
+      gap: 0.85rem;
+      min-height: 112px;
+    }
+  }
+
+  .pt-board {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+
+  @media (min-width: 900px) {
+    .pt-board {
+      grid-template-columns: repeat(13, minmax(0, 1fr));
+      gap: 0.38rem;
+    }
+  }
+
+  .pt-slot {
+    position: relative;
+    aspect-ratio: 5 / 7;
+    width: 100%;
+    border-radius: clamp(5px, 0.9vw, 9px);
+    border: 1.5px dashed rgba(212, 168, 67, 0.38);
+    background: rgba(15, 23, 42, 0.42);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: default;
+    transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease, background-color 140ms ease;
+    overflow: hidden;
+  }
+
+  .pt-slot-rank {
+    font-family: Georgia, "Liberation Serif", serif;
+    font-size: clamp(0.85rem, 2vw, 1.25rem);
+    font-weight: 700;
+    color: rgba(240, 211, 135, 0.55);
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .pt-slot-pts {
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: clamp(8px, 1.3vw, 10px);
+    font-weight: 700;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 4px;
+    color: rgba(226, 232, 240, 0.72);
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 4;
+  }
+
+  .pt-slot-owner {
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: clamp(7px, 1.1vw, 9px);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 1px 4px;
+    border-radius: 9999px;
+    pointer-events: none;
+    z-index: 4;
+    display: none;
+  }
+
+  :global(.pt-slot-img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  :global(.pt-slot--filled) {
+    border-style: solid;
+    border-color: rgba(255, 255, 255, 0.2);
+    background: #fdfcfa;
+  }
+
+  :global(.pt-slot--filled .pt-slot-rank) {
+    display: none;
+  }
+
+  :global(.pt-slot--filled .pt-slot-owner) {
+    display: inline-block;
+  }
+
+  :global(.pt-slot--owner-player .pt-slot-owner) {
+    background: rgba(14, 165, 233, 0.92);
+    color: #fff;
+  }
+
+  :global(.pt-slot--owner-bot .pt-slot-owner) {
+    background: rgba(245, 158, 11, 0.94);
+    color: #1c1917;
+  }
+
+  :global(.pt-slot--owner-setup .pt-slot-owner) {
+    background: rgba(51, 65, 85, 0.88);
+    color: #e2e8f0;
+  }
+
+  :global(.pt-slot--joker-board) {
+    box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.75);
+  }
+
+  :global(.pt-slot--valid) {
+    cursor: pointer !important;
+    border-style: solid !important;
+    transform: translateY(-2px);
+  }
+
+  :global(.pt-slot--valid-2) {
+    border-color: #fbbf24 !important;
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.75), 0 0 12px rgba(251, 191, 36, 0.35);
+    background: rgba(251, 191, 36, 0.14);
+  }
+
+  :global(.pt-slot--valid-2 .pt-slot-pts) {
+    background: #f59e0b;
+    color: #1c1917;
+  }
+
+  :global(.pt-slot--valid-4) {
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.8), 0 0 14px rgba(56, 189, 248, 0.38);
+    background: rgba(56, 189, 248, 0.15);
+  }
+
+  :global(.pt-slot--valid-4 .pt-slot-pts) {
+    background: #0ea5e9;
+    color: #fff;
+  }
+
+  :global(.pt-slot--valid-7) {
+    border-color: #34d399 !important;
+    box-shadow: 0 0 0 2.5px rgba(52, 211, 153, 0.9), 0 0 18px rgba(52, 211, 153, 0.55);
+    background: rgba(52, 211, 153, 0.18);
+    animation: pt-pulse-emerald 1.3s ease-in-out infinite;
+  }
+
+  :global(.pt-slot--valid-7 .pt-slot-pts) {
+    background: #10b981;
+    color: #052e16;
+  }
+
+  :global(.pt-slot--valid-steal) {
+    border-color: #a78bfa !important;
+    box-shadow: 0 0 0 2.5px rgba(167, 139, 250, 0.95), 0 0 18px rgba(167, 139, 250, 0.55);
+    animation: pt-pulse-violet 1.3s ease-in-out infinite;
+  }
+
+  :global(.pt-slot--valid-steal .pt-slot-pts) {
+    background: #7c3aed;
+    color: #fff;
+  }
+
+  :global(.pt-slot--anchor) {
+    box-shadow: 0 0 0 2.5px #fbbf24, 0 0 16px rgba(251, 191, 36, 0.55) !important;
+  }
+
+  :global(.pt-slot--just-placed) {
+    animation: pt-place-pop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Hand card buttons */
+  :global(.pt-hand-card) {
+    position: relative;
+    width: clamp(56px, 14vw, 88px);
+    aspect-ratio: 5 / 7;
+    border-radius: clamp(5px, 1vw, 9px);
+    overflow: hidden;
+    background: #fdfcfa;
+    border: 2px solid transparent;
+    padding: 0;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.38);
+    transition: transform 150ms ease, box-shadow 150ms ease, opacity 150ms ease, border-color 150ms ease;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  :global(.pt-hand-card--bot) {
+    width: clamp(46px, 11vw, 68px);
+    cursor: default;
+  }
+
+  :global(.pt-hand-card img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  :global(.pt-hand-card--player:hover) {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  :global(.pt-hand-card--selected) {
+    border-color: #fbbf24 !important;
+    transform: translateY(-8px) !important;
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.65), 0 12px 22px rgba(0, 0, 0, 0.5) !important;
+  }
+
+  :global(.pt-hand-card--dead) {
+    opacity: 0.6;
+    filter: grayscale(0.35);
+  }
+
+  :global(.pt-hand-card--bot-active) {
+    border-color: #fbbf24 !important;
+    transform: translateY(4px) scale(1.06);
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.7);
+  }
+
+  :global(.pt-card-badge) {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: clamp(8px, 1.3vw, 10px);
+    font-weight: 800;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+
+  :global(.pt-card-badge--2) { background: #f59e0b; color: #1c1917; }
+  :global(.pt-card-badge--4) { background: #0ea5e9; color: #fff; }
+  :global(.pt-card-badge--7) { background: #10b981; color: #052e16; }
+  :global(.pt-card-badge--steal) { background: #7c3aed; color: #fff; }
+  :global(.pt-card-badge--wild) { background: #1e293b; color: #fde047; border: 1px solid #f59e0b; }
+  :global(.pt-card-badge--dead) { background: rgba(51, 65, 85, 0.9); color: #cbd5e1; }
+  :global(.pt-card-badge--locked) { background: rgba(15, 23, 42, 0.85); color: #94a3b8; }
+
+  .pt-legend-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+  }
+
+  .pt-table-btn {
+    border-radius: 0.5rem;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(30, 41, 59, 0.85);
+    color: rgb(226, 232, 240);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.38rem 0.7rem;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+    white-space: nowrap;
+  }
+
+  .pt-table-btn:hover:not(:disabled) {
+    background: rgba(51, 65, 85, 0.95);
+    border-color: rgba(56, 189, 248, 0.55);
+  }
+
+  .pt-table-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  .pt-table-btn--warn:hover:not(:disabled) {
+    border-color: rgba(251, 191, 36, 0.65);
+    color: #fde68a;
+  }
+
+  .pt-win-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(4px);
+    animation: pt-fade-in 240ms ease-out;
+  }
+
+  .pt-win-overlay.hidden {
+    display: none;
+  }
+
+  @keyframes pt-pulse-emerald {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.8), 0 0 10px rgba(52, 211, 153, 0.35); }
+    50% { box-shadow: 0 0 0 3px rgba(110, 231, 183, 1), 0 0 20px rgba(52, 211, 153, 0.75); }
+  }
+
+  @keyframes pt-pulse-violet {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.85), 0 0 10px rgba(167, 139, 250, 0.35); }
+    50% { box-shadow: 0 0 0 3px rgba(196, 181, 253, 1), 0 0 20px rgba(167, 139, 250, 0.75); }
+  }
+
+  @keyframes pt-place-pop {
+    0% { transform: scale(1.14); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes pt-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.pt-slot--valid-7),
+    :global(.pt-slot--valid-steal),
+    :global(.pt-slot--just-placed),
+    .pt-win-overlay {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+
+<script>
+  import { getAssetUrl, whenGameAssetsReady } from "../lib/asset_cache";
+  import {
+    type BotDifficulty,
+    type PortauCard,
+    type PortauPlayer,
+    type PortauState,
+    MAX_TRADES_PER_TURN,
+    SLOT_COUNT,
+    applyPortauAction,
+    canTradeCard,
+    chooseBotAction,
+    createPortauGame,
+    getValidSlotsForCard,
+    isCardDead,
+    portauCardImage,
+    portauCardName,
+    scorePlacement,
+    slotLabel,
+  } from "../lib/portau";
+
+  const STATS_KEY = "portau_stats_v1";
+
+  interface PortauStats {
+    wins: number;
+    losses: number;
+    draws: number;
+    difficulty: BotDifficulty;
+  }
+
+  const initPortau = async () => {
+    const root = document.getElementById("portau-root");
+    if (!root) return;
+    const baseUrl = root.dataset.baseUrl ?? "/profile-website";
+    await whenGameAssetsReady(baseUrl);
+    const cardSrc = (card: PortauCard) => getAssetUrl(`${baseUrl}/cards/${portauCardImage(card)}`);
+
+    // DOM refs
+    const playerScoreEl = document.getElementById("pt-score-player")!;
+    const botScoreEl = document.getElementById("pt-score-bot")!;
+    const filledEl = document.getElementById("pt-filled")!;
+    const deckEl = document.getElementById("pt-deck")!;
+    const recordEl = document.getElementById("pt-record")!;
+    const turnPillEl = document.getElementById("pt-turn-pill")!;
+    const statusEl = document.getElementById("pt-status")!;
+    const previewChipEl = document.getElementById("pt-preview-chip")!;
+    const botThinkingEl = document.getElementById("pt-bot-thinking")!;
+    const tradesLeftEl = document.getElementById("pt-trades-left")!;
+    const handHintEl = document.getElementById("pt-hand-hint")!;
+    const logEl = document.getElementById("pt-log")!;
+
+    const botHandEl = document.getElementById("pt-bot-hand")!;
+    const playerHandEl = document.getElementById("pt-player-hand")!;
+    const slotEls = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-pt-slot]"));
+
+    const btnNew = document.getElementById("pt-new") as HTMLButtonElement;
+    const btnTrade = document.getElementById("pt-trade-btn") as HTMLButtonElement;
+    const btnDiscardAll = document.getElementById("pt-discard-all-btn") as HTMLButtonElement;
+    const diffBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-pt-diff]"));
+
+    const winOverlay = document.getElementById("pt-win-overlay")!;
+    const winTitle = document.getElementById("pt-win-title")!;
+    const winSubtitle = document.getElementById("pt-win-subtitle")!;
+    const winPlayer = document.getElementById("pt-win-player")!;
+    const winBot = document.getElementById("pt-win-bot")!;
+    const btnWinNew = document.getElementById("pt-win-new") as HTMLButtonElement;
+
+    const loadStats = (): PortauStats => {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<PortauStats>;
+          const diff: BotDifficulty =
+            parsed.difficulty === "casual" ||
+            parsed.difficulty === "tactical" ||
+            parsed.difficulty === "master"
+              ? parsed.difficulty
+              : "tactical";
+          return {
+            wins: typeof parsed.wins === "number" ? parsed.wins : 0,
+            losses: typeof parsed.losses === "number" ? parsed.losses : 0,
+            draws: typeof parsed.draws === "number" ? parsed.draws : 0,
+            difficulty: diff,
+          };
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      return { wins: 0, losses: 0, draws: 0, difficulty: "tactical" };
+    };
+
+    const saveStats = () => {
+      try {
+        localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    const stats = loadStats();
+    let nextFirstTurn: PortauPlayer = "player";
+    let state: PortauState = createPortauGame(undefined, nextFirstTurn);
+    let selectedCardId: string | null = null;
+    let hoveredSlotIdx: number | null = null;
+    let lastPlacedSlotIdx: number | null = null;
+    let botActiveCardId: string | null = null;
+    let botTimerId: number | null = null;
+    let lastTapInfo: { id: string; time: number } | null = null;
+
+    // Persistent keyed DOM elements so only changed/moving elements are ever touched
+    const slotImgMap = new Map<number, HTMLImageElement>();
+    const slotPtsEls = slotEls.map(
+      (el) => el.querySelector<HTMLElement>("[data-pt-slot-pts]")!,
+    );
+    const slotOwnerEls = slotEls.map(
+      (el) => el.querySelector<HTMLElement>("[data-pt-slot-owner]")!,
+    );
+    const handCardEls = new Map<string, HTMLElement>();
+    const handCardData = new Map<string, PortauCard>();
+    const renderedLogIds = new Set<number>();
+
+    const setClassFlag = (el: Element, cls: string, active: boolean) => {
+      if (el.classList.contains(cls) !== active) {
+        el.classList.toggle(cls, active);
+      }
+    };
+
+    const setText = (el: Element, text: string) => {
+      if (el.textContent !== text) {
+        el.textContent = text;
+      }
+    };
+
+    const setAttr = (el: Element, name: string, value: string | null) => {
+      if (value === null) {
+        if (el.hasAttribute(name)) el.removeAttribute(name);
+      } else if (el.getAttribute(name) !== value) {
+        el.setAttribute(name, value);
+      }
+    };
+
+    const clearBotTimer = () => {
+      if (botTimerId !== null) {
+        window.clearTimeout(botTimerId);
+        botTimerId = null;
+      }
+    };
+
+    const setPreviewForSlot = (slotIndex: number | null) => {
+      let leftAnchor = -1;
+      let rightAnchor = -1;
+      let chipText = "";
+
+      if (slotIndex !== null && !state.finished && state.turn === "player") {
+        const selectedCard = state.hands.player.find((c) => c.id === selectedCardId);
+        if (selectedCard) {
+          const valid = getValidSlotsForCard(state.slots, selectedCard).find(
+            (v) => v.slotIndex === slotIndex,
+          );
+          if (valid) {
+            if (valid.action === "steal") {
+              chipText = `Slot ${slotLabel(slotIndex)}: Steal Joker → 0 pts`;
+            } else {
+              const info = scorePlacement(state.slots, slotIndex);
+              leftAnchor = info.leftIdx;
+              rightAnchor = info.rightIdx;
+              if (info.kind === "equidistant") {
+                chipText = `Slot ${slotLabel(slotIndex)}: dL=${info.dLeft} · dR=${info.dRight} → +7 Equidistant!`;
+              } else if (info.kind === "unequal") {
+                chipText = `Slot ${slotLabel(slotIndex)}: dL=${info.dLeft} · dR=${info.dRight} → +4 Unequal`;
+              } else {
+                chipText = `Slot ${slotLabel(slotIndex)}: Edge → +2`;
+              }
+            }
+          }
+        }
+      }
+
+      for (let i = 0; i < SLOT_COUNT; i++) {
+        setClassFlag(slotEls[i], "pt-slot--anchor", i === leftAnchor || i === rightAnchor);
+      }
+      setText(previewChipEl, chipText);
+    };
+
+    const updateDifficultyButtons = () => {
+      diffBtns.forEach((btn) => {
+        setAttr(btn, "aria-pressed", String(btn.dataset.ptDiff === stats.difficulty));
+      });
+    };
+
+    const animateSlotPop = (slotEl: HTMLElement) => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      slotEl.animate(
+        [{ transform: "scale(1.13)" }, { transform: "scale(1)" }],
+        { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+    };
+
+    const updateBoard = () => {
+      const selectedCard =
+        state.turn === "player" && !state.finished
+          ? state.hands.player.find((c) => c.id === selectedCardId) ?? null
+          : null;
+      const validMap = new Map<number, { action: "play" | "steal"; score: number }>();
+      if (selectedCard) {
+        for (const v of getValidSlotsForCard(state.slots, selectedCard)) {
+          validMap.set(v.slotIndex, { action: v.action, score: v.score });
+        }
+      }
+
+      for (let i = 0; i < SLOT_COUNT; i++) {
+        const slotEl = slotEls[i];
+        const card = state.slots[i];
+        const owner = state.slotOwners[i];
+        const ptsEl = slotPtsEls[i];
+        const ownerEl = slotOwnerEls[i];
+
+        setClassFlag(slotEl, "pt-slot--filled", card !== null);
+        setClassFlag(slotEl, "pt-slot--owner-player", card !== null && owner === "player");
+        setClassFlag(slotEl, "pt-slot--owner-bot", card !== null && owner === "bot");
+        setClassFlag(slotEl, "pt-slot--owner-setup", card !== null && owner === "setup");
+        setClassFlag(slotEl, "pt-slot--joker-board", Boolean(card?.isJoker));
+
+        if (card) {
+          let img = slotImgMap.get(i);
+          if (!img) {
+            img = document.createElement("img");
+            img.className = "pt-slot-img";
+            img.draggable = false;
+            img.decoding = "sync";
+            slotImgMap.set(i, img);
+            slotEl.appendChild(img);
+          }
+          if (img.dataset.cardId !== card.id) {
+            img.dataset.cardId = card.id;
+            img.src = cardSrc(card);
+            img.alt = `${portauCardName(card)} on slot ${slotLabel(i)}`;
+          }
+          setText(
+            ownerEl,
+            owner === "player" ? "You" : owner === "bot" ? "Bot" : "Start",
+          );
+          setAttr(
+            slotEl,
+            "aria-label",
+            `Slot ${slotLabel(i)}: ${portauCardName(card)} (${owner ?? "start"})`,
+          );
+        } else {
+          const existingImg = slotImgMap.get(i);
+          if (existingImg) {
+            existingImg.remove();
+            slotImgMap.delete(i);
+          }
+          setText(ownerEl, "");
+        }
+
+        const v = validMap.get(i);
+        setClassFlag(slotEl, "pt-slot--valid", Boolean(v));
+        setClassFlag(slotEl, "pt-slot--valid-2", Boolean(v && v.action === "play" && v.score === 2));
+        setClassFlag(slotEl, "pt-slot--valid-4", Boolean(v && v.action === "play" && v.score === 4));
+        setClassFlag(slotEl, "pt-slot--valid-7", Boolean(v && v.action === "play" && v.score === 7));
+        setClassFlag(slotEl, "pt-slot--valid-steal", Boolean(v && v.action === "steal"));
+
+        if (v) {
+          setText(ptsEl, v.action === "steal" ? "STEAL" : `+${v.score}`);
+          if (slotEl.disabled) slotEl.disabled = false;
+        } else {
+          if (!card) {
+            const pts = scorePlacement(state.slots, i).points;
+            setText(ptsEl, `+${pts}`);
+            setAttr(slotEl, "aria-label", `Slot ${slotLabel(i)}: empty (+${pts} pts)`);
+          } else {
+            setText(ptsEl, "");
+          }
+          if (!slotEl.disabled) slotEl.disabled = true;
+        }
+
+        if (lastPlacedSlotIdx === i) {
+          animateSlotPop(slotEl);
+        }
+      }
+
+      lastPlacedSlotIdx = null;
+      setPreviewForSlot(hoveredSlotIdx);
+    };
+
+    const getOrCreateHandCardEl = (card: PortauCard, isPlayer: boolean): HTMLElement => {
+      const key = `${isPlayer ? "p" : "b"}:${card.id}`;
+      let el = handCardEls.get(key);
+      if (el) return el;
+
+      el = document.createElement(isPlayer ? "button" : "div");
+      if (isPlayer) {
+        (el as HTMLButtonElement).type = "button";
+      }
+      el.className = isPlayer
+        ? "pt-hand-card pt-hand-card--player"
+        : "pt-hand-card pt-hand-card--bot";
+      el.dataset.cardKey = key;
+
+      const img = document.createElement("img");
+      img.src = cardSrc(card);
+      img.alt = portauCardName(card);
+      img.draggable = false;
+      img.decoding = "sync";
+      el.appendChild(img);
+
+      const badge = document.createElement("span");
+      badge.className = "pt-card-badge hidden";
+      badge.dataset.ptBadge = "";
+      el.appendChild(badge);
+
+      if (isPlayer) {
+        setAttr(el, "aria-label", portauCardName(card));
+        el.addEventListener("click", () => {
+          const live = handCardData.get(key);
+          if (live) onPlayerCardClick(live);
+        });
+      }
+
+      handCardEls.set(key, el);
+      return el;
+    };
+
+    const syncHandCardEl = (card: PortauCard, isPlayer: boolean): HTMLElement => {
+      const key = `${isPlayer ? "p" : "b"}:${card.id}`;
+      handCardData.set(key, card);
+      const el = getOrCreateHandCardEl(card, isPlayer);
+      const badge = el.querySelector<HTMLElement>("[data-pt-badge]")!;
+
+      let badgeCls = "";
+      let badgeText = "";
+      let isDead = false;
+
+      if (card.isJoker) {
+        badgeCls = "pt-card-badge--wild";
+        badgeText = "WILD";
+      } else {
+        const valid = getValidSlotsForCard(state.slots, card);
+        if (valid.length > 0) {
+          const v = valid[0];
+          if (v.action === "steal") {
+            badgeCls = "pt-card-badge--steal";
+            badgeText = "STEAL";
+          } else {
+            badgeCls = `pt-card-badge--${v.score}`;
+            badgeText = `+${v.score}`;
+          }
+        } else if (isCardDead(state.slots, card)) {
+          isDead = true;
+          badgeCls = "pt-card-badge--dead";
+          badgeText = "USED";
+        }
+      }
+
+      setClassFlag(el, "pt-hand-card--dead", isDead);
+      if (badgeText) {
+        const desiredBadgeClass = `pt-card-badge ${badgeCls}`;
+        if (badge.className !== desiredBadgeClass) badge.className = desiredBadgeClass;
+        setText(badge, badgeText);
+      } else {
+        if (!badge.classList.contains("hidden")) {
+          badge.className = "pt-card-badge hidden";
+        }
+        setText(badge, "");
+      }
+
+      if (isPlayer) {
+        const isFresh = state.drawnThisTurnIds.includes(card.id) && state.turn === "player";
+        setAttr(
+          el,
+          "title",
+          isFresh ? "Freshly drawn this turn (cannot re-trade this turn)" : null,
+        );
+        setClassFlag(
+          el,
+          "pt-hand-card--selected",
+          selectedCardId === card.id && state.turn === "player" && !state.finished,
+        );
+      } else {
+        setClassFlag(el, "pt-hand-card--bot-active", botActiveCardId === card.id);
+      }
+
+      return el;
+    };
+
+    const syncHand = (container: HTMLElement, cards: PortauCard[], isPlayer: boolean) => {
+      const desired = cards.map((c) => syncHandCardEl(c, isPlayer));
+      const desiredSet = new Set(desired);
+
+      // Remove only cards that left this hand
+      for (const child of Array.from(container.children)) {
+        if (!desiredSet.has(child as HTMLElement)) {
+          child.remove();
+        }
+      }
+
+      // Append/reorder only cards that aren't already in exact position
+      for (let i = 0; i < desired.length; i++) {
+        if (container.children[i] !== desired[i]) {
+          container.appendChild(desired[i]);
+        }
+      }
+    };
+
+    const syncLog = (reset = false) => {
+      if (reset) {
+        logEl.innerHTML = "";
+        renderedLogIds.clear();
+      }
+      const recent = state.log.slice(0, 10);
+      // Add only new entries at the top in chronological order
+      const fresh = recent.filter((e) => !renderedLogIds.has(e.id)).reverse();
+      for (const entry of fresh) {
+        renderedLogIds.add(entry.id);
+        const li = document.createElement("li");
+        li.className = "flex items-start justify-between gap-2";
+        const text = document.createElement("span");
+        text.textContent = entry.message;
+        if (entry.actor === "player") text.className = "text-sky-700 dark:text-sky-300";
+        else if (entry.actor === "bot") text.className = "text-amber-700 dark:text-amber-300";
+        else text.className = "text-stone-500 dark:text-slate-400";
+        li.appendChild(text);
+
+        if (entry.pointsDelta !== undefined) {
+          const pts = document.createElement("span");
+          pts.className =
+            entry.pointsDelta > 0
+              ? "shrink-0 font-bold text-emerald-600 dark:text-emerald-400"
+              : entry.pointsDelta < 0
+                ? "shrink-0 font-bold text-rose-600 dark:text-rose-400"
+                : "shrink-0 text-stone-400";
+          pts.textContent =
+            entry.pointsDelta > 0 ? `+${entry.pointsDelta}` : `${entry.pointsDelta}`;
+          li.appendChild(pts);
+        }
+        logEl.prepend(li);
+      }
+      while (logEl.children.length > 10) {
+        logEl.lastElementChild?.remove();
+      }
+    };
+
+    const syncActionControls = () => {
+      const isPlayerTurn = state.turn === "player" && !state.finished;
+      const nextTradeDisabled =
+        !isPlayerTurn ||
+        !selectedCardId ||
+        !canTradeCard(state, "player", selectedCardId);
+      if (btnTrade.disabled !== nextTradeDisabled) {
+        btnTrade.disabled = nextTradeDisabled;
+      }
+      const nextDiscardDisabled = !isPlayerTurn;
+      if (btnDiscardAll.disabled !== nextDiscardDisabled) {
+        btnDiscardAll.disabled = nextDiscardDisabled;
+      }
+
+      if (!isPlayerTurn) {
+        setText(handHintEl, state.finished ? "Match complete!" : "Bot is choosing a move...");
+      } else if (selectedCardId) {
+        const card = state.hands.player.find((c) => c.id === selectedCardId);
+        if (card?.isJoker) {
+          setText(handHintEl, "Tap any glowing slot to place your Joker.");
+        } else if (card && getValidSlotsForCard(state.slots, card).length > 0) {
+          const v = getValidSlotsForCard(state.slots, card)[0];
+          setText(
+            handHintEl,
+            v.action === "steal"
+              ? "Tap the glowing Joker slot (or double-tap) to steal."
+              : `Tap slot ${slotLabel(v.slotIndex)} (or double-tap) for +${v.score}.`,
+          );
+        } else {
+          setText(handHintEl, "Slot already used — trade this card (-1 pt) or pick another.");
+        }
+      } else {
+        setText(handHintEl, "Tap a card, then tap a glowing slot.");
+      }
+    };
+
+    const render = (resetLog = false) => {
+      setText(playerScoreEl, String(state.scores.player));
+      setText(botScoreEl, String(state.scores.bot));
+      const filled = state.slots.filter((s) => s !== null).length;
+      setText(filledEl, `${filled}/${SLOT_COUNT}`);
+      setText(deckEl, String(state.deck.length));
+      setText(recordEl, `${stats.wins}/${stats.losses}/${stats.draws}`);
+      updateDifficultyButtons();
+
+      const tradesLeft = Math.max(0, MAX_TRADES_PER_TURN - state.tradesThisTurn);
+      setText(tradesLeftEl, `Trades left: ${tradesLeft}`);
+
+      setClassFlag(turnPillEl, "pt-turn-pill--player", !state.finished && state.turn === "player");
+      setClassFlag(turnPillEl, "pt-turn-pill--bot", !state.finished && state.turn === "bot");
+      setClassFlag(turnPillEl, "pt-turn-pill--done", state.finished);
+      if (state.finished) {
+        setText(
+          turnPillEl,
+          state.winner === "player"
+            ? "You Win!"
+            : state.winner === "bot"
+              ? "Bot Wins"
+              : "Draw",
+        );
+      } else {
+        setText(turnPillEl, state.turn === "player" ? "Your Turn" : "Bot's Turn");
+      }
+
+      setClassFlag(botThinkingEl, "hidden", state.finished || state.turn !== "bot");
+
+      syncHand(botHandEl, state.hands.bot, false);
+      syncHand(playerHandEl, state.hands.player, true);
+      syncActionControls();
+      updateBoard();
+      syncLog(resetLog);
+    };
+
+    const handleMatchEnd = () => {
+      clearBotTimer();
+      selectedCardId = null;
+      botActiveCardId = null;
+      hoveredSlotIdx = null;
+
+      if (state.winner === "player") {
+        stats.wins++;
+        winTitle.textContent = "You Win!";
+        winSubtitle.textContent = "You outscored the bot across all 13 slots.";
+      } else if (state.winner === "bot") {
+        stats.losses++;
+        winTitle.textContent = "Bot Wins";
+        winSubtitle.textContent = "Close match — try a rematch or adjust difficulty.";
+      } else {
+        stats.draws++;
+        winTitle.textContent = "It's a Draw!";
+        winSubtitle.textContent = "Dead even across all 13 slots.";
+      }
+      saveStats();
+
+      winPlayer.textContent = String(state.scores.player);
+      winBot.textContent = String(state.scores.bot);
+      winOverlay.classList.remove("hidden");
+      render();
+    };
+
+    const scheduleBotTurn = () => {
+      clearBotTimer();
+      if (state.finished || state.turn !== "bot") return;
+
+      botTimerId = window.setTimeout(() => {
+        if (state.finished || state.turn !== "bot") return;
+        const action = chooseBotAction(state, stats.difficulty);
+
+        if (action.type === "play" || action.type === "steal") {
+          botActiveCardId = action.cardId;
+          syncHand(botHandEl, state.hands.bot, false);
+
+          botTimerId = window.setTimeout(() => {
+            botActiveCardId = null;
+            const res = applyPortauAction(state, "bot", action);
+            if (res.ok && res.slotIndex !== undefined) {
+              lastPlacedSlotIdx = res.slotIndex;
+              setText(
+                statusEl,
+                action.type === "steal"
+                  ? `Bot stole a Joker on ${slotLabel(res.slotIndex)}.`
+                  : `Bot played ${slotLabel(res.slotIndex)} for +${res.pointsDelta}.`,
+              );
+            }
+            if (state.finished) {
+              handleMatchEnd();
+            } else {
+              render();
+            }
+          }, 420);
+        } else if (action.type === "trade") {
+          botActiveCardId = action.cardId;
+          syncHand(botHandEl, state.hands.bot, false);
+          botTimerId = window.setTimeout(() => {
+            botActiveCardId = null;
+            applyPortauAction(state, "bot", action);
+            setText(statusEl, "Bot traded a card (-1 pt).");
+            render();
+            scheduleBotTurn();
+          }, 360);
+        } else {
+          applyPortauAction(state, "bot", action);
+          setText(statusEl, "Bot discarded its hand and drew 4 cards.");
+          render();
+        }
+      }, 480);
+    };
+
+    const executePlayerMove = (cardId: string, slotIndex: number) => {
+      if (state.finished || state.turn !== "player") return;
+      const card = state.hands.player.find((c) => c.id === cardId);
+      if (!card) return;
+      const valid = getValidSlotsForCard(state.slots, card).find(
+        (v) => v.slotIndex === slotIndex,
+      );
+      if (!valid) return;
+
+      const res = applyPortauAction(state, "player", {
+        type: valid.action,
+        cardId,
+        slotIndex,
+      });
+      if (!res.ok) return;
+
+      selectedCardId = null;
+      hoveredSlotIdx = null;
+      lastPlacedSlotIdx = slotIndex;
+      statusEl.textContent =
+        valid.action === "steal"
+          ? `You stole a Joker on ${slotLabel(slotIndex)}!`
+          : `Placed on ${slotLabel(slotIndex)} for +${res.pointsDelta} pts.`;
+
+      if (state.finished) {
+        handleMatchEnd();
+      } else {
+        render();
+        scheduleBotTurn();
+      }
+    };
+
+    const onPlayerCardClick = (card: PortauCard) => {
+      if (state.finished || state.turn !== "player") return;
+
+      const now = Date.now();
+      const isDoubleTap =
+        lastTapInfo !== null &&
+        lastTapInfo.id === card.id &&
+        now - lastTapInfo.time < 340;
+      lastTapInfo = { id: card.id, time: now };
+
+      const valid = getValidSlotsForCard(state.slots, card);
+
+      // Double-tap / tapping already-selected normal card auto-plays its unique slot
+      if ((isDoubleTap || selectedCardId === card.id) && !card.isJoker && valid.length === 1) {
+        executePlayerMove(card.id, valid[0].slotIndex);
+        return;
+      }
+
+      const prevSelectedId = selectedCardId;
+      if (selectedCardId === card.id) {
+        selectedCardId = null;
+      } else {
+        selectedCardId = card.id;
+      }
+      hoveredSlotIdx =
+        selectedCardId && !card.isJoker && valid.length === 1 ? valid[0].slotIndex : null;
+
+      // Update only the previously selected card, newly selected card, controls, and valid board slots
+      if (prevSelectedId && prevSelectedId !== selectedCardId) {
+        const prevEl = handCardEls.get(`p:${prevSelectedId}`);
+        if (prevEl) setClassFlag(prevEl, "pt-hand-card--selected", false);
+      }
+      if (selectedCardId) {
+        const nextEl = handCardEls.get(`p:${selectedCardId}`);
+        if (nextEl) setClassFlag(nextEl, "pt-hand-card--selected", true);
+      }
+      syncActionControls();
+      updateBoard();
+    };
+
+    const startNewMatch = () => {
+      clearBotTimer();
+      selectedCardId = null;
+      hoveredSlotIdx = null;
+      botActiveCardId = null;
+      lastPlacedSlotIdx = null;
+      winOverlay.classList.add("hidden");
+      state = createPortauGame(undefined, nextFirstTurn);
+      nextFirstTurn = nextFirstTurn === "player" ? "bot" : "player";
+      setText(
+        statusEl,
+        state.turn === "player" ? "New match — you go first!" : "New match — bot goes first!",
+      );
+      render(true);
+      if (state.turn === "bot") scheduleBotTurn();
+    };
+
+    // Slot clicks & hover previews
+    slotEls.forEach((slotEl, idx) => {
+      slotEl.addEventListener("click", () => {
+        if (!selectedCardId || state.finished || state.turn !== "player") return;
+        executePlayerMove(selectedCardId, idx);
+      });
+      slotEl.addEventListener("mouseenter", () => {
+        if (state.finished || state.turn !== "player" || !selectedCardId) return;
+        hoveredSlotIdx = idx;
+        setPreviewForSlot(idx);
+      });
+      slotEl.addEventListener("mouseleave", () => {
+        if (hoveredSlotIdx === idx) {
+          hoveredSlotIdx = null;
+          setPreviewForSlot(null);
+        }
+      });
+    });
+
+    btnTrade.addEventListener("click", () => {
+      if (!selectedCardId || state.finished || state.turn !== "player") return;
+      const res = applyPortauAction(state, "player", {
+        type: "trade",
+        cardId: selectedCardId,
+      });
+      if (!res.ok) return;
+      selectedCardId = null;
+      hoveredSlotIdx = null;
+      statusEl.textContent = res.drawnCard
+        ? `Traded for ${portauCardName(res.drawnCard)} (-1 pt).`
+        : "Traded card (-1 pt).";
+      render();
+    });
+
+    btnDiscardAll.addEventListener("click", () => {
+      if (state.finished || state.turn !== "player") return;
+      const res = applyPortauAction(state, "player", { type: "discardAll" });
+      if (!res.ok) return;
+      selectedCardId = null;
+      hoveredSlotIdx = null;
+      statusEl.textContent = "Discarded hand and drew 4 new cards.";
+      render();
+      scheduleBotTurn();
+    });
+
+    diffBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const d = btn.dataset.ptDiff as BotDifficulty | undefined;
+        if (!d) return;
+        stats.difficulty = d;
+        saveStats();
+        updateDifficultyButtons();
+        statusEl.textContent = `Bot set to ${d[0].toUpperCase()}${d.slice(1)}.`;
+      });
+    });
+
+    btnNew.addEventListener("click", startNewMatch);
+    btnWinNew.addEventListener("click", startNewMatch);
+
+    // Flip who starts after the initial player-first match
+    nextFirstTurn = "bot";
+    render();
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      requestAnimationFrame(initPortau);
+    });
+  } else {
+    requestAnimationFrame(initPortau);
+  }
+</script>

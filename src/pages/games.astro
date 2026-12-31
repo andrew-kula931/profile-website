@@ -1,0 +1,353 @@
+---
+import Layout from "../layout/layout.astro";
+import Nav from "../components/nav.astro";
+import Footer from "../components/footer.astro";
+import Solitaire from "../components/solitaire.astro";
+import Portau from "../components/portau.astro";
+import Holdem from "../components/holdem.astro";
+import Cribbage from "../components/cribbage.astro";
+import Hearts from "../components/hearts.astro";
+import Gin from "../components/gin.astro";
+import Euchre from "../components/euchre.astro";
+import Chess from "../components/chess.astro";
+---
+
+<Layout title="Games | Andrew Kula">
+  <div class="relative flex min-h-screen flex-col bg-gradient-to-b from-stone-100 via-stone-100 to-stone-200 text-stone-800 dark:from-slate-900 dark:via-slate-800 dark:to-black dark:text-slate-100">
+    <Nav />
+
+    <main class="relative z-10 mx-auto flex w-full max-w-[1060px] flex-1 flex-col gap-5 px-2 py-5 sm:px-6 sm:py-8">
+      <header class="flex flex-col gap-3 border-b border-stone-300/80 px-2 pb-4 dark:border-slate-700/80 lg:flex-row lg:items-end lg:justify-between sm:px-0">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-stone-900 dark:text-white sm:text-4xl">
+            Games
+          </h1>
+          <p
+            id="games-subtitle"
+            class="mt-1 text-xs leading-relaxed text-stone-600 dark:text-slate-300 sm:text-sm"
+          >
+            Classic Klondike Solitaire — drag, tap to select &amp; place, or
+            double-click to auto-move.
+          </p>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Choose a game"
+          class="inline-flex w-fit flex-wrap gap-0.5 rounded-xl border border-stone-300/80 bg-stone-200/75 p-1 dark:border-slate-700 dark:bg-slate-800/80"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="tab-solitaire"
+            data-game-tab="solitaire"
+            aria-controls="panel-solitaire"
+            aria-selected="true"
+            class="game-tab-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition-all cursor-pointer sm:px-3"
+          >
+            Solitaire
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-portau"
+            data-game-tab="portau"
+            aria-controls="panel-portau"
+            aria-selected="false"
+            class="game-tab-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition-all cursor-pointer sm:px-3"
+          >
+            Portau
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-holdem"
+            data-game-tab="holdem"
+            aria-controls="panel-holdem"
+            aria-selected="false"
+            class="game-tab-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition-all cursor-pointer sm:px-3"
+          >
+            Hold'em
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-cribbage"
+            data-game-tab="cribbage"
+            aria-controls="panel-cribbage"
+            aria-selected="false"
+            class="game-tab-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition-all cursor-pointer sm:px-3"
+          >
+            Cribbage
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-hearts"
+            data-game-tab="hearts"
+            aria-controls="panel-hearts"
+            aria-selected="false"
+            class="game-tab-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition-all cursor-pointer sm:px-3"
+          >
+            Hearts
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-gin"
+            data-game-tab="gin"
+            aria-controls="panel-gin"
+            aria-selected="false"
+            class="game-tab-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition-all cursor-pointer sm:px-3"
+          >
+            Gin
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-euchre"
+            data-game-tab="euchre"
+            aria-controls="panel-euchre"
+            aria-selected="false"
+            class="game-tab-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition-all cursor-pointer sm:px-3"
+          >
+            Euchre
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-chess"
+            data-game-tab="chess"
+            aria-controls="panel-chess"
+            aria-selected="false"
+            class="game-tab-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition-all cursor-pointer sm:px-3"
+          >
+            Chess
+          </button>
+        </div>
+      </header>
+
+      <div id="panel-solitaire" role="tabpanel" aria-labelledby="tab-solitaire">
+        <Solitaire />
+      </div>
+
+      <div
+        id="panel-portau"
+        role="tabpanel"
+        aria-labelledby="tab-portau"
+        class="hidden"
+      >
+        <Portau />
+      </div>
+
+      <div
+        id="panel-holdem"
+        role="tabpanel"
+        aria-labelledby="tab-holdem"
+        class="hidden"
+      >
+        <Holdem />
+      </div>
+
+      <div
+        id="panel-cribbage"
+        role="tabpanel"
+        aria-labelledby="tab-cribbage"
+        class="hidden"
+      >
+        <Cribbage />
+      </div>
+
+      <div
+        id="panel-hearts"
+        role="tabpanel"
+        aria-labelledby="tab-hearts"
+        class="hidden"
+      >
+        <Hearts />
+      </div>
+
+      <div
+        id="panel-gin"
+        role="tabpanel"
+        aria-labelledby="tab-gin"
+        class="hidden"
+      >
+        <Gin />
+      </div>
+
+      <div
+        id="panel-euchre"
+        role="tabpanel"
+        aria-labelledby="tab-euchre"
+        class="hidden"
+      >
+        <Euchre />
+      </div>
+
+      <div
+        id="panel-chess"
+        role="tabpanel"
+        aria-labelledby="tab-chess"
+        class="hidden"
+      >
+        <Chess />
+      </div>
+    </main>
+
+    <Footer />
+  </div>
+
+  <style>
+    .game-tab-btn {
+      color: rgb(87, 83, 78);
+    }
+
+    .game-tab-btn:hover {
+      color: rgb(28, 25, 23);
+    }
+
+    .game-tab-btn[aria-selected="true"] {
+      background: rgb(41, 37, 36);
+      color: rgb(250, 250, 249);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+    }
+
+    :global(.dark) .game-tab-btn {
+      color: rgb(148, 163, 184);
+    }
+
+    :global(.dark) .game-tab-btn:hover {
+      color: white;
+    }
+
+    :global(.dark) .game-tab-btn[aria-selected="true"] {
+      background: rgb(37, 99, 235);
+      color: white;
+    }
+  </style>
+
+  <script>
+    import { initGameAssetCache } from "../lib/asset_cache";
+
+    const TAB_KEY = "games_active_tab_v1";
+    type GameId =
+      | "solitaire"
+      | "portau"
+      | "holdem"
+      | "cribbage"
+      | "hearts"
+      | "gin"
+      | "euchre"
+      | "chess";
+
+    const SUBTITLES: Record<GameId, string> = {
+      solitaire: "Classic Klondike Solitaire",
+      portau: "Portau (from Warframe)",
+      holdem: "No-Limit Texas Hold'em",
+      cribbage: "Classic Cribbage to 121",
+      hearts: "4-player Hearts to 100",
+      gin: "Gin Rummy to 100",
+      euchre: "Partnership Euchre to 10",
+      chess: "Classic Chess vs Bot",
+    };
+
+    const isGameId = (v: string | null | undefined): v is GameId =>
+      v === "solitaire" ||
+      v === "portau" ||
+      v === "holdem" ||
+      v === "cribbage" ||
+      v === "hearts" ||
+      v === "gin" ||
+      v === "euchre" ||
+      v === "chess";
+
+    const initGameTabs = () => {
+      initGameAssetCache("/profile-website");
+      const tabs = Array.from(
+        document.querySelectorAll<HTMLButtonElement>("[data-game-tab]"),
+      );
+      const panels: Record<GameId, HTMLElement | null> = {
+        solitaire: document.getElementById("panel-solitaire"),
+        portau: document.getElementById("panel-portau"),
+        holdem: document.getElementById("panel-holdem"),
+        cribbage: document.getElementById("panel-cribbage"),
+        hearts: document.getElementById("panel-hearts"),
+        gin: document.getElementById("panel-gin"),
+        euchre: document.getElementById("panel-euchre"),
+        chess: document.getElementById("panel-chess"),
+      };
+      const subtitle = document.getElementById("games-subtitle");
+      if (tabs.length === 0) return;
+
+      const setActive = (game: GameId, persist = true) => {
+        (Object.keys(panels) as GameId[]).forEach((id) => {
+          panels[id]?.classList.toggle("hidden", id !== game);
+        });
+
+        tabs.forEach((btn) => {
+          btn.setAttribute(
+            "aria-selected",
+            String(btn.dataset.gameTab === game),
+          );
+        });
+
+        if (subtitle) {
+          subtitle.textContent = SUBTITLES[game];
+        }
+
+        if (persist) {
+          try {
+            localStorage.setItem(TAB_KEY, game);
+          } catch {
+            // Ignore storage errors
+          }
+          if (window.location.hash !== `#${game}`) {
+            window.history.replaceState(null, "", `#${game}`);
+          }
+        }
+
+        // Trigger layout measurement when switching panels
+        window.requestAnimationFrame(() => {
+          window.dispatchEvent(new Event("resize"));
+        });
+      };
+
+      const getInitialGame = (): GameId => {
+        const hash = window.location.hash.replace("#", "").toLowerCase();
+        if (isGameId(hash)) return hash;
+        try {
+          const saved = localStorage.getItem(TAB_KEY);
+          if (isGameId(saved)) return saved;
+        } catch {
+          // Ignore storage errors
+        }
+        return "solitaire";
+      };
+
+      tabs.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const game = btn.dataset.gameTab;
+          if (isGameId(game)) {
+            setActive(game);
+          }
+        });
+      });
+
+      window.addEventListener("hashchange", () => {
+        const hash = window.location.hash.replace("#", "").toLowerCase();
+        if (isGameId(hash)) {
+          setActive(hash, false);
+        }
+      });
+
+      setActive(getInitialGame(), false);
+    };
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initGameTabs);
+    } else {
+      initGameTabs();
+    }
+  </script>
+</Layout>

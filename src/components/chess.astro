@@ -1,0 +1,1093 @@
+---
+const baseUrl = "/profile-website";
+---
+
+<section
+  id="chess-root"
+  data-base-url={baseUrl}
+  class="flex flex-col gap-3 sm:gap-4"
+  aria-label="Chess Game"
+>
+  <!-- Top Controls & HUD -->
+  <div
+    class="flex flex-col gap-2.5 rounded-xl border border-stone-300/80 bg-stone-50/90 p-3 shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-slate-900/85 sm:p-3.5"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-3 sm:gap-4 font-mono text-xs sm:text-sm">
+        <span id="ch-turn-pill" class="ch-pill ch-pill--white">White to Move</span>
+
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">Move</span>
+          <span id="ch-move-num" class="font-bold tabular-nums text-stone-900 dark:text-white">1</span>
+        </div>
+
+        <div class="hidden sm:flex items-baseline gap-1.5 border-l border-stone-300/80 pl-3 dark:border-slate-700">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">W/L/D</span>
+          <span id="ch-record" class="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">0/0/0</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Play as White / Black -->
+        <div role="group" aria-label="Play as color" class="inline-flex rounded-lg border border-stone-300/80 bg-stone-200/70 p-0.5 dark:border-slate-700 dark:bg-slate-800/80">
+          <button type="button" data-ch-side="w" aria-pressed="true" class="ch-mode-btn rounded-md px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer">
+            White
+          </button>
+          <button type="button" data-ch-side="b" aria-pressed="false" class="ch-mode-btn rounded-md px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer">
+            Black
+          </button>
+        </div>
+
+        <!-- Difficulty -->
+        <div role="group" aria-label="Bot difficulty" class="inline-flex rounded-lg border border-stone-300/80 bg-stone-200/70 p-0.5 dark:border-slate-700 dark:bg-slate-800/80">
+          <button type="button" data-ch-diff="casual" aria-pressed="false" class="ch-mode-btn rounded-md px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer">
+            Casual
+          </button>
+          <button type="button" data-ch-diff="club" aria-pressed="true" class="ch-mode-btn rounded-md px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer">
+            Club
+          </button>
+          <button type="button" data-ch-diff="master" aria-pressed="false" class="ch-mode-btn rounded-md px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer">
+            Master
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200/90 pt-2.5 dark:border-slate-800">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button type="button" id="ch-new" class="ch-btn ch-btn--primary">New Game</button>
+        <button type="button" id="ch-undo" class="ch-btn" disabled title="Undo last turn (Ctrl+Z)">Undo</button>
+        <button type="button" id="ch-hint" class="ch-btn" title="Suggest best move (H)">Hint</button>
+        <button type="button" id="ch-flip" class="ch-btn" title="Flip board (F)">Flip Board</button>
+      </div>
+
+      <span id="ch-status" role="status" aria-live="polite" class="text-xs font-medium text-stone-600 dark:text-slate-300">
+        Your move (White).
+      </span>
+    </div>
+  </div>
+
+  <!-- Chess Table & Board -->
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
+    <div class="lg:col-span-8">
+      <div class="relative overflow-hidden rounded-2xl border border-stone-400/60 bg-stone-800 p-2.5 shadow-xl dark:border-slate-700/80 dark:bg-slate-950 sm:p-4">
+        <!-- Top Opponent Strip -->
+        <div class="mb-2 flex items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-2">
+            <span id="ch-top-dot" class="h-2.5 w-2.5 rounded-full bg-slate-900 ring-1 ring-white/50"></span>
+            <span id="ch-top-label" class="font-mono text-xs font-bold text-slate-200">Bot (Black)</span>
+            <span id="ch-top-adv" class="hidden rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300"></span>
+          </div>
+          <div id="ch-top-captured" class="flex min-h-[22px] flex-wrap items-center gap-0.5"></div>
+        </div>
+
+        <!-- 8x8 Chess Board (rendered via JS into 64 persistent squares) -->
+        <div id="ch-board-wrap" class="relative mx-auto w-full max-w-[560px]">
+          <div id="ch-board" class="ch-board select-none" role="grid" aria-label="Chessboard"></div>
+
+          <!-- Promotion Modal -->
+          <div id="ch-promo-overlay" class="ch-promo-overlay hidden" role="dialog" aria-modal="true" aria-label="Choose promotion piece">
+            <div class="flex flex-col items-center gap-2.5 rounded-2xl border border-amber-300/60 bg-stone-50/95 p-4 shadow-2xl backdrop-blur-md dark:border-amber-400/40 dark:bg-slate-900/95">
+              <span class="font-mono text-xs font-bold uppercase tracking-wider text-stone-700 dark:text-slate-200">
+                Promote Pawn
+              </span>
+              <div class="flex items-center gap-2">
+                {(["Q", "R", "B", "N"] as const).map((pt) => (
+                  <button
+                    type="button"
+                    data-ch-promo={pt}
+                    class="flex h-14 w-14 items-center justify-center rounded-xl border border-stone-300 bg-stone-100 p-1.5 transition-transform hover:scale-105 hover:border-blue-500 dark:border-slate-700 dark:bg-slate-800 cursor-pointer"
+                    aria-label={`Promote to ${pt}`}
+                  >
+                    <img data-ch-promo-img alt={pt} class="h-full w-full object-contain pointer-events-none" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <!-- Game Over Overlay -->
+          <div id="ch-win-overlay" class="ch-win-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ch-win-title">
+            <div class="flex w-full max-w-xs flex-col items-center gap-3.5 rounded-2xl border border-amber-300/60 bg-stone-50/95 p-5 text-center shadow-2xl backdrop-blur-md dark:border-amber-400/40 dark:bg-slate-900/95">
+              <h2 id="ch-win-title" class="text-xl font-bold text-stone-900 dark:text-white">Game Over</h2>
+              <p id="ch-win-msg" class="text-xs text-stone-600 dark:text-slate-300"></p>
+              <button type="button" id="ch-win-new" class="ch-btn ch-btn--primary w-full justify-center">
+                Play Again
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Player Strip -->
+        <div class="mt-2 flex items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-2">
+            <span id="ch-bot-dot" class="h-2.5 w-2.5 rounded-full bg-stone-100 ring-1 ring-black/40"></span>
+            <span id="ch-bot-label" class="font-mono text-xs font-bold text-slate-200">You (White)</span>
+            <span id="ch-bot-adv" class="hidden rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300"></span>
+          </div>
+          <div id="ch-bot-captured" class="flex min-h-[22px] flex-wrap items-center gap-0.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side Panel: Move History & Rules -->
+    <div class="flex flex-col gap-3 lg:col-span-4">
+      <details open class="group rounded-xl border border-stone-300/80 bg-stone-50/85 text-sm text-stone-700 dark:border-slate-700/80 dark:bg-slate-900/75 dark:text-slate-300">
+        <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 font-medium text-stone-800 dark:text-slate-200">
+          <span>Move History</span>
+          <svg class="h-4 w-4 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </summary>
+        <div id="ch-moves" class="max-h-72 overflow-y-auto border-t border-stone-200/80 px-3 py-2 font-mono text-xs dark:border-slate-800"></div>
+      </details>
+
+      <details class="group rounded-xl border border-stone-300/80 bg-stone-50/85 text-sm text-stone-700 dark:border-slate-700/80 dark:bg-slate-900/75 dark:text-slate-300">
+        <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 font-medium text-stone-800 dark:text-slate-200">
+          <span>Rules &amp; Shortcuts</span>
+          <svg class="h-4 w-4 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </summary>
+        <div class="space-y-2 border-t border-stone-200/80 px-4 py-3 text-xs leading-relaxed dark:border-slate-800">
+          <ul class="list-disc space-y-1 pl-4">
+            <li><strong>Controls:</strong> Drag &amp; drop pieces or tap to select &amp; tap a highlighted square.</li>
+            <li><strong>Special Moves:</strong> Castling (kingside &amp; queenside), En Passant, and Pawn Promotion (Q/R/B/N).</li>
+            <li><strong>Draws:</strong> Stalemate, Insufficient Material, Threefold Repetition, and 50-Move Rule.</li>
+            <li><strong>Bot Engine:</strong> Alpha-beta + quiescence search across Casual, Club, and Master tiers.</li>
+          </ul>
+          <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
+            <span class="ch-kbd">Ctrl+Z Undo</span>
+            <span class="ch-kbd">H Hint</span>
+            <span class="ch-kbd">F Flip</span>
+            <span class="ch-kbd">N New</span>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- Floating drag piece layer -->
+  <div id="ch-drag-layer" class="pointer-events-none fixed inset-0 z-50"></div>
+</section>
+
+<style>
+  .ch-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(120, 113, 108, 0.32);
+    background: rgba(245, 245, 244, 0.95);
+    padding: 0.36rem 0.68rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgb(41, 37, 36);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 130ms ease, opacity 130ms ease;
+  }
+  .ch-btn:disabled { cursor: not-allowed; opacity: 0.42; }
+  .ch-btn--primary { border-color: rgb(29, 78, 216); background: rgb(37, 99, 235); color: #fff; }
+  :global(.dark) .ch-btn { border-color: rgba(71, 85, 105, 0.8); background: rgba(30, 41, 59, 0.9); color: rgb(226, 232, 240); }
+  :global(.dark) .ch-btn--primary { border-color: rgb(56, 189, 248); background: rgb(37, 99, 235); color: #fff; }
+
+  .ch-mode-btn { color: rgb(87, 83, 78); }
+  .ch-mode-btn[aria-pressed="true"] { background: rgb(41, 37, 36); color: rgb(250, 250, 249); }
+  :global(.dark) .ch-mode-btn { color: rgb(148, 163, 184); }
+  :global(.dark) .ch-mode-btn[aria-pressed="true"] { background: rgb(37, 99, 235); color: #fff; }
+
+  .ch-pill {
+    border-radius: 9999px;
+    padding: 0.18rem 0.62rem;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .ch-pill--white { background: #f5f5f4; color: #1c1917; border: 1px solid rgba(120, 113, 108, 0.45); }
+  :global(.ch-pill--black) { background: #1e293b; color: #f8fafc; border-color: rgba(148, 163, 184, 0.5); }
+  :global(.ch-pill--check) { background: rgba(225, 29, 72, 0.2); color: rgb(225, 29, 72); border-color: rgba(244, 63, 94, 0.6); }
+  :global(.dark) :global(.ch-pill--check) { color: rgb(253, 164, 175); }
+
+  .ch-kbd {
+    border-radius: 0.375rem;
+    border: 1px solid rgba(120, 113, 108, 0.35);
+    background: rgba(231, 229, 228, 0.7);
+    padding: 0.15rem 0.45rem;
+  }
+  :global(.dark) .ch-kbd {
+    border-color: rgba(71, 85, 105, 0.8);
+    background: rgba(30, 41, 59, 0.9);
+    color: rgb(226, 232, 240);
+  }
+
+  .ch-board {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    border: 2px solid rgba(212, 168, 67, 0.35);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  :global(.ch-sq) {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    padding: 0;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+    touch-action: none;
+  }
+  :global(.ch-sq--light) { background-color: #eedbb5; color: #785d3d; }
+  :global(.ch-sq--dark) { background-color: #9e744e; color: #eedbb5; }
+  :global(.ch-sq--playable) { cursor: pointer; }
+
+  :global(.ch-sq--last-light) { background-color: #f4df83 !important; }
+  :global(.ch-sq--last-dark) { background-color: #c7a64d !important; }
+  :global(.ch-sq--selected) { box-shadow: inset 0 0 0 3px #2563eb; background-color: rgba(59, 130, 246, 0.45) !important; }
+  :global(.ch-sq--hint) { box-shadow: inset 0 0 0 3px #38bdf8; }
+  :global(.ch-sq--hover) { box-shadow: inset 0 0 0 3px #34d399; }
+  :global(.ch-sq--check) {
+    background: radial-gradient(circle, rgba(239, 68, 68, 0.92) 0%, rgba(185, 28, 28, 0.85) 65%, rgba(127, 29, 29, 0.65) 100%) !important;
+  }
+
+  :global(.ch-piece) {
+    width: 84%;
+    height: 84%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
+    z-index: 2;
+  }
+  :global(.ch-piece--ghost) { opacity: 0.24; }
+
+  :global(.ch-dot) {
+    position: absolute;
+    width: 28%;
+    height: 28%;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.34);
+    pointer-events: none;
+    z-index: 3;
+  }
+  :global(.ch-dot--capture) {
+    width: 84%;
+    height: 84%;
+    background: transparent;
+    border: 3px solid rgba(15, 23, 42, 0.4);
+  }
+
+  :global(.ch-coord) {
+    position: absolute;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: clamp(8px, 1.4vw, 10px);
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+    opacity: 0.82;
+    z-index: 1;
+  }
+  :global(.ch-coord--rank) { top: 2px; left: 3px; }
+  :global(.ch-coord--file) { bottom: 2px; right: 3px; }
+
+  :global(.ch-drag-piece) {
+    position: fixed;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    z-index: 999;
+    will-change: transform;
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.42));
+  }
+  :global(.ch-drag-piece img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .ch-promo-overlay,
+  .ch-win-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(4px);
+  }
+
+  :global(.ch-piece.hidden),
+  :global(.ch-dot.hidden),
+  :global(.ch-coord.hidden),
+  :global(.ch-promo-overlay.hidden),
+  :global(.ch-win-overlay.hidden) {
+    display: none !important;
+  }
+</style>
+
+<script>
+  import { getAssetUrl, whenGameAssetsReady } from "../lib/asset_cache";
+  import {
+    animateCardPop,
+    setClassFlag,
+    setText,
+  } from "../lib/card_utils";
+  import {
+    type ChessDifficulty,
+    type ChessMove,
+    type ChessPiece,
+    type ChessState,
+    type PieceColor,
+    type PromoType,
+    PIECE_VALUES,
+    chooseBestChessMove,
+    createChessGame,
+    findKingSquare,
+    getLegalMoves,
+    isInCheck,
+    makeChessMove,
+    materialBalance,
+    otherColor,
+    pieceDisplayName,
+    pieceImageFile,
+    undoChessMove,
+  } from "../lib/chess";
+
+  const STATS_KEY = "chess_stats_v1";
+
+  interface StoredChessStats {
+    wins: number;
+    losses: number;
+    draws: number;
+    difficulty: ChessDifficulty;
+    humanColor: PieceColor;
+  }
+
+  const initChess = async () => {
+    const root = document.getElementById("chess-root");
+    if (!root) return;
+    const baseUrl = root.dataset.baseUrl ?? "/profile-website";
+    await whenGameAssetsReady(baseUrl);
+    const pieceSrc = (p: ChessPiece) => getAssetUrl(`${baseUrl}/chess/${pieceImageFile(p)}`);
+
+    const boardEl = document.getElementById("ch-board")!;
+    const dragLayer = document.getElementById("ch-drag-layer")!;
+    const turnPillEl = document.getElementById("ch-turn-pill")!;
+    const moveNumEl = document.getElementById("ch-move-num")!;
+    const recordEl = document.getElementById("ch-record")!;
+    const statusEl = document.getElementById("ch-status")!;
+    const movesEl = document.getElementById("ch-moves")!;
+
+    const topDotEl = document.getElementById("ch-top-dot")!;
+    const topLabelEl = document.getElementById("ch-top-label")!;
+    const topAdvEl = document.getElementById("ch-top-adv")!;
+    const topCapEl = document.getElementById("ch-top-captured")!;
+    const botDotEl = document.getElementById("ch-bot-dot")!;
+    const botLabelEl = document.getElementById("ch-bot-label")!;
+    const botAdvEl = document.getElementById("ch-bot-adv")!;
+    const botCapEl = document.getElementById("ch-bot-captured")!;
+
+    const btnNew = document.getElementById("ch-new") as HTMLButtonElement;
+    const btnUndo = document.getElementById("ch-undo") as HTMLButtonElement;
+    const btnHint = document.getElementById("ch-hint") as HTMLButtonElement;
+    const btnFlip = document.getElementById("ch-flip") as HTMLButtonElement;
+    const sideBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-ch-side]"));
+    const diffBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-ch-diff]"));
+
+    const promoOverlay = document.getElementById("ch-promo-overlay")!;
+    const promoBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-ch-promo]"));
+    const winOverlay = document.getElementById("ch-win-overlay")!;
+    const winTitle = document.getElementById("ch-win-title")!;
+    const winMsg = document.getElementById("ch-win-msg")!;
+    const btnWinNew = document.getElementById("ch-win-new") as HTMLButtonElement;
+
+    const loadStats = (): StoredChessStats => {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        if (raw) {
+          const p = JSON.parse(raw) as Partial<StoredChessStats>;
+          const diff: ChessDifficulty =
+            p.difficulty === "casual" || p.difficulty === "club" || p.difficulty === "master"
+              ? p.difficulty
+              : "club";
+          return {
+            wins: p.wins ?? 0,
+            losses: p.losses ?? 0,
+            draws: p.draws ?? 0,
+            difficulty: diff,
+            humanColor: p.humanColor === "b" ? "b" : "w",
+          };
+        }
+      } catch {}
+      return { wins: 0, losses: 0, draws: 0, difficulty: "club", humanColor: "w" };
+    };
+    const saveStats = () => {
+      try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch {}
+    };
+
+    const stats = loadStats();
+    let state: ChessState = createChessGame(stats.humanColor, stats.difficulty);
+    let flipped = stats.humanColor === "b";
+    let selectedSq: number | null = null;
+    let hintMove: ChessMove | null = null;
+    let pendingPromoMoves: ChessMove[] | null = null;
+    let botTimerId: number | null = null;
+    let recordedGameOver = false;
+    let lastAnimatedToSq = -1;
+
+    // Build 64 persistent square buttons once (ordered in visual grid order and reordered only on Flip)
+    interface SquareRefs {
+      btn: HTMLButtonElement;
+      img: HTMLImageElement;
+      dot: HTMLSpanElement;
+      rankCoord: HTMLSpanElement;
+      fileCoord: HTMLSpanElement;
+    }
+
+    const sqRefs: SquareRefs[] = [];
+    for (let sq = 0; sq < 64; sq++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.chSq = String(sq);
+      const r = Math.floor(sq / 8);
+      const c = sq % 8;
+      const isLight = (r + c) % 2 === 0;
+      btn.className = `ch-sq ${isLight ? "ch-sq--light" : "ch-sq--dark"}`;
+
+      const rankCoord = document.createElement("span");
+      rankCoord.className = "ch-coord ch-coord--rank hidden";
+      const fileCoord = document.createElement("span");
+      fileCoord.className = "ch-coord ch-coord--file hidden";
+
+      const img = document.createElement("img");
+      img.className = "ch-piece hidden";
+      img.draggable = false;
+      img.decoding = "sync";
+
+      const dot = document.createElement("span");
+      dot.className = "ch-dot hidden";
+
+      btn.append(rankCoord, fileCoord, img, dot);
+      btn.addEventListener("pointerdown", (e) => onSquarePointerDown(e, sq));
+      boardEl.appendChild(btn);
+      sqRefs.push({ btn, img, dot, rankCoord, fileCoord });
+    }
+
+    const clearTimer = () => {
+      if (botTimerId !== null) {
+        window.clearTimeout(botTimerId);
+        botTimerId = null;
+      }
+    };
+
+    const syncBoardOrderAndCoords = () => {
+      const order: number[] = [];
+      if (!flipped) {
+        for (let sq = 0; sq < 64; sq++) order.push(sq);
+      } else {
+        for (let sq = 63; sq >= 0; sq--) order.push(sq);
+      }
+
+      for (let vis = 0; vis < 64; vis++) {
+        const sq = order[vis];
+        const refs = sqRefs[sq];
+        if (boardEl.children[vis] !== refs.btn) {
+          boardEl.appendChild(refs.btn);
+        }
+        const visRow = Math.floor(vis / 8);
+        const visCol = vis % 8;
+        const r = Math.floor(sq / 8);
+        const c = sq % 8;
+
+        const showRank = visCol === 0;
+        const showFile = visRow === 7;
+        setClassFlag(refs.rankCoord, "hidden", !showRank);
+        if (showRank) setText(refs.rankCoord, String(8 - r));
+        setClassFlag(refs.fileCoord, "hidden", !showFile);
+        if (showFile) setText(refs.fileCoord, "abcdefgh"[c]);
+      }
+    };
+
+    const syncCapturedRow = (el: HTMLElement, pieces: ChessPiece[]) => {
+      const sorted = pieces
+        .slice()
+        .sort((a, b) => PIECE_VALUES[b.type] - PIECE_VALUES[a.type]);
+      const sig = sorted.map((p) => p.color + p.type).join(",");
+      if (el.dataset.sig === sig) return;
+      el.dataset.sig = sig;
+      el.innerHTML = "";
+      for (const p of sorted) {
+        const img = document.createElement("img");
+        img.src = pieceSrc(p);
+        img.alt = pieceDisplayName(p);
+        img.className = "h-5 w-5 object-contain";
+        el.appendChild(img);
+      }
+    };
+
+    const syncMoveList = () => {
+      const moves = state.moveHistory;
+      const prevLen = Number(movesEl.dataset.len ?? "-1");
+      if (moves.length === prevLen) return;
+
+      if (moves.length === 0) {
+        movesEl.dataset.len = "0";
+        movesEl.innerHTML = '<p class="py-2 text-center text-stone-400">No moves yet.</p>';
+        return;
+      }
+
+      // Reset cleanly only on Undo / New Game (length shrank) or initial placeholder clear
+      if (prevLen <= 0 || moves.length < prevLen) {
+        movesEl.innerHTML = "";
+        for (let i = 0; i < moves.length; i += 2) {
+          const wRec = moves[i];
+          const bRec = moves[i + 1];
+          const row = document.createElement("div");
+          row.className = "grid grid-cols-[2.2rem_1fr_1fr] items-center rounded px-1.5 py-0.5 odd:bg-stone-200/40 dark:odd:bg-slate-800/45";
+          const num = document.createElement("span");
+          num.className = "text-stone-400";
+          num.textContent = `${wRec.moveNumber}.`;
+          const wSpan = document.createElement("span");
+          wSpan.className = "font-semibold text-stone-800 dark:text-slate-100";
+          wSpan.textContent = wRec.san;
+          const bSpan = document.createElement("span");
+          bSpan.className = "font-semibold text-stone-700 dark:text-slate-300";
+          bSpan.textContent = bRec ? bRec.san : "";
+          row.append(num, wSpan, bSpan);
+          movesEl.appendChild(row);
+        }
+      } else {
+        // Append only the newly played half-move(s)
+        for (let i = prevLen; i < moves.length; i++) {
+          const rec = moves[i];
+          if (i % 2 === 0) {
+            const row = document.createElement("div");
+            row.className = "grid grid-cols-[2.2rem_1fr_1fr] items-center rounded px-1.5 py-0.5 odd:bg-stone-200/40 dark:odd:bg-slate-800/45";
+            const num = document.createElement("span");
+            num.className = "text-stone-400";
+            num.textContent = `${rec.moveNumber}.`;
+            const wSpan = document.createElement("span");
+            wSpan.className = "font-semibold text-stone-800 dark:text-slate-100";
+            wSpan.textContent = rec.san;
+            const bSpan = document.createElement("span");
+            bSpan.className = "font-semibold text-stone-700 dark:text-slate-300";
+            row.append(num, wSpan, bSpan);
+            movesEl.appendChild(row);
+          } else {
+            const lastRow = movesEl.lastElementChild;
+            const bSpan = lastRow?.children[2] as HTMLElement | undefined;
+            if (bSpan) bSpan.textContent = rec.san;
+          }
+        }
+      }
+
+      movesEl.dataset.len = String(moves.length);
+      movesEl.scrollTop = movesEl.scrollHeight;
+    };
+
+    const sync = () => {
+      syncBoardOrderAndCoords();
+
+      const legalMoves = getLegalMoves(state);
+      const selectedMoves =
+        selectedSq !== null ? legalMoves.filter((m) => m.from === selectedSq) : [];
+      const targetSet = new Set(selectedMoves.map((m) => m.to));
+      const lastRec = state.moveHistory[state.moveHistory.length - 1] ?? null;
+      const inChk = state.status === "playing" && isInCheck(state.board, state.turn);
+      const checkedKingSq = inChk ? findKingSquare(state.board, state.turn) : -1;
+
+      // Update 64 persistent squares incrementally
+      for (let sq = 0; sq < 64; sq++) {
+        const refs = sqRefs[sq];
+        const piece = state.board[sq];
+        const r = Math.floor(sq / 8);
+        const c = sq % 8;
+        const isLight = (r + c) % 2 === 0;
+
+        const isLast =
+          lastRec !== null && (lastRec.move.from === sq || lastRec.move.to === sq);
+        const isHint =
+          hintMove !== null && (hintMove.from === sq || hintMove.to === sq);
+        const isTarget = targetSet.has(sq);
+        const canPick =
+          state.status === "playing" &&
+          state.turn === state.humanColor &&
+          piece !== null &&
+          piece.color === state.humanColor;
+
+        setClassFlag(refs.btn, "ch-sq--last-light", isLight && isLast);
+        setClassFlag(refs.btn, "ch-sq--last-dark", !isLight && isLast);
+        setClassFlag(refs.btn, "ch-sq--selected", selectedSq === sq);
+        setClassFlag(refs.btn, "ch-sq--hint", isHint);
+        setClassFlag(refs.btn, "ch-sq--check", checkedKingSq === sq);
+        setClassFlag(refs.btn, "ch-sq--playable", canPick || isTarget);
+
+        // Piece img
+        if (!piece) {
+          if (refs.img.dataset.key !== "") {
+            refs.img.dataset.key = "";
+            setClassFlag(refs.img, "hidden", true);
+          }
+        } else {
+          const pKey = piece.color + piece.type;
+          if (refs.img.dataset.key !== pKey) {
+            refs.img.dataset.key = pKey;
+            refs.img.src = pieceSrc(piece);
+            refs.img.alt = pieceDisplayName(piece);
+            setClassFlag(refs.img, "hidden", false);
+          }
+          if (sq === lastAnimatedToSq) {
+            animateCardPop(refs.img);
+          }
+        }
+
+        // Legal target indicator dot / capture ring
+        setClassFlag(refs.dot, "hidden", !isTarget);
+        setClassFlag(refs.dot, "ch-dot--capture", isTarget && piece !== null);
+      }
+      lastAnimatedToSq = -1;
+
+      // Top & bottom captured bars (respect board flip!)
+      const topColor: PieceColor = flipped ? "w" : "b";
+      const botColor: PieceColor = flipped ? "b" : "w";
+      const topIsHuman = topColor === state.humanColor;
+      const botIsHuman = botColor === state.humanColor;
+
+      setText(
+        topLabelEl,
+        `${topIsHuman ? "You" : "Bot"} (${topColor === "w" ? "White" : "Black"})`,
+      );
+      setText(
+        botLabelEl,
+        `${botIsHuman ? "You" : "Bot"} (${botColor === "w" ? "White" : "Black"})`,
+      );
+      topDotEl.className = `h-2.5 w-2.5 rounded-full ${topColor === "w" ? "bg-stone-100 ring-1 ring-black/40" : "bg-slate-900 ring-1 ring-white/50"}`;
+      botDotEl.className = `h-2.5 w-2.5 rounded-full ${botColor === "w" ? "bg-stone-100 ring-1 ring-black/40" : "bg-slate-900 ring-1 ring-white/50"}`;
+
+      syncCapturedRow(
+        topCapEl,
+        topColor === "w" ? state.capturedByWhite : state.capturedByBlack,
+      );
+      syncCapturedRow(
+        botCapEl,
+        botColor === "w" ? state.capturedByWhite : state.capturedByBlack,
+      );
+
+      const bal = materialBalance(state); // positive = white ahead
+      const topAdv = topColor === "w" ? bal : -bal;
+      const botAdv = botColor === "w" ? bal : -bal;
+      setClassFlag(topAdvEl, "hidden", topAdv <= 0);
+      if (topAdv > 0) setText(topAdvEl, `+${topAdv}`);
+      setClassFlag(botAdvEl, "hidden", botAdv <= 0);
+      if (botAdv > 0) setText(botAdvEl, `+${botAdv}`);
+
+      // HUD pills & buttons
+      setText(moveNumEl, String(state.fullmoveNumber));
+      setText(recordEl, `${stats.wins}/${stats.losses}/${stats.draws}`);
+      sideBtns.forEach((b) =>
+        b.setAttribute("aria-pressed", String(b.dataset.chSide === state.humanColor)),
+      );
+      diffBtns.forEach((b) =>
+        b.setAttribute("aria-pressed", String(b.dataset.chDiff === state.difficulty)),
+      );
+
+      setClassFlag(turnPillEl, "ch-pill--black", state.turn === "b");
+      setClassFlag(turnPillEl, "ch-pill--check", inChk);
+      if (state.status !== "playing") {
+        setText(turnPillEl, state.status === "checkmate" ? "Checkmate" : "Draw");
+      } else {
+        setText(
+          turnPillEl,
+          `${state.turn === "w" ? "White" : "Black"} to Move${inChk ? " (Check!)" : ""}`,
+        );
+      }
+
+      btnUndo.disabled =
+        state.history.length === 0 ||
+        (state.turn !== state.humanColor && state.status === "playing") ||
+        pendingPromoMoves !== null;
+      btnHint.disabled =
+        state.status !== "playing" ||
+        state.turn !== state.humanColor ||
+        pendingPromoMoves !== null;
+
+      // End game overlay
+      if (state.status !== "playing") {
+        let title = "Draw";
+        let msg = "Game drawn.";
+        if (state.status === "checkmate") {
+          const humanWon = state.winner === state.humanColor;
+          title = humanWon ? "Checkmate — You Win!" : "Checkmate — Bot Wins";
+          msg = `${state.winner === "w" ? "White" : "Black"} wins by checkmate.`;
+        } else if (state.status === "stalemate") {
+          title = "Stalemate";
+          msg = "No legal moves left — draw.";
+        } else if (state.status === "draw_insufficient") {
+          title = "Draw";
+          msg = "Insufficient checkmating material.";
+        } else if (state.status === "draw_repetition") {
+          title = "Draw";
+          msg = "Threefold repetition.";
+        } else if (state.status === "draw_fifty") {
+          title = "Draw";
+          msg = "Fifty-move rule reached.";
+        }
+
+        if (!recordedGameOver) {
+          recordedGameOver = true;
+          if (state.status === "checkmate") {
+            if (state.winner === state.humanColor) stats.wins++;
+            else stats.losses++;
+          } else {
+            stats.draws++;
+          }
+          saveStats();
+          setText(recordEl, `${stats.wins}/${stats.losses}/${stats.draws}`);
+        }
+        setText(winTitle, title);
+        setText(winMsg, msg);
+        setClassFlag(winOverlay, "hidden", false);
+      } else {
+        setClassFlag(winOverlay, "hidden", true);
+      }
+
+      syncMoveList();
+    };
+
+    const scheduleBotTurn = () => {
+      clearTimer();
+      if (state.status !== "playing" || state.turn === state.humanColor) return;
+      setText(statusEl, "Bot is thinking...");
+      botTimerId = window.setTimeout(() => {
+        if (state.status !== "playing" || state.turn === state.humanColor) return;
+        const move = chooseBestChessMove(state, state.difficulty);
+        if (!move) return;
+        makeChessMove(state, move);
+        lastAnimatedToSq = move.to;
+        hintMove = null;
+        selectedSq = null;
+        sync();
+        if (state.status === "playing") {
+          const chk = isInCheck(state.board, state.turn) ? " — Check!" : "";
+          setText(statusEl, `Your move${chk}`);
+        } else {
+          setText(statusEl, "Game over.");
+        }
+      }, 240);
+    };
+
+    const commitHumanMove = (move: ChessMove) => {
+      selectedSq = null;
+      hintMove = null;
+      pendingPromoMoves = null;
+      setClassFlag(promoOverlay, "hidden", true);
+      if (!makeChessMove(state, move)) return;
+      lastAnimatedToSq = move.to;
+      sync();
+      if (state.status === "playing") {
+        scheduleBotTurn();
+      } else {
+        setText(statusEl, "Game over.");
+      }
+    };
+
+    const tryPlayFromTo = (from: number, to: number): boolean => {
+      const legal = getLegalMoves(state).filter((m) => m.from === from && m.to === to);
+      if (legal.length === 0) return false;
+      if (legal.length === 1) {
+        commitHumanMove(legal[0]);
+        return true;
+      }
+      // Promotion choice needed!
+      pendingPromoMoves = legal;
+      promoBtns.forEach((btn) => {
+        const pt = btn.dataset.chPromo as PromoType;
+        const img = btn.querySelector<HTMLImageElement>("[data-ch-promo-img]")!;
+        img.src = pieceSrc({ color: state.humanColor, type: pt });
+      });
+      setClassFlag(promoOverlay, "hidden", false);
+      return true;
+    };
+
+    // Drag & Drop + Tap state
+    interface DragState {
+      pointerId: number;
+      fromSq: number;
+      startX: number;
+      startY: number;
+      size: number;
+      active: boolean;
+      ghostEl: HTMLElement | null;
+      hoverSq: number | null;
+      targetSet: Set<number>;
+    }
+    let drag: DragState | null = null;
+
+    const clearHoverSq = (sq: number | null) => {
+      if (sq !== null && sqRefs[sq]) {
+        setClassFlag(sqRefs[sq].btn, "ch-sq--hover", false);
+      }
+    };
+
+    const onSquarePointerDown = (e: PointerEvent, sq: number) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      if (pendingPromoMoves || state.status !== "playing" || state.turn !== state.humanColor) {
+        return;
+      }
+
+      const piece = state.board[sq];
+
+      // If another square is selected and this square is a valid target -> move immediately
+      if (selectedSq !== null && selectedSq !== sq) {
+        if (tryPlayFromTo(selectedSq, sq)) return;
+      }
+
+      if (!piece || piece.color !== state.humanColor) {
+        selectedSq = null;
+        sync();
+        return;
+      }
+
+      const legalTargets = new Set(
+        getLegalMoves(state)
+          .filter((m) => m.from === sq)
+          .map((m) => m.to),
+      );
+      const rect = sqRefs[sq].btn.getBoundingClientRect();
+
+      drag = {
+        pointerId: e.pointerId,
+        fromSq: sq,
+        startX: e.clientX,
+        startY: e.clientY,
+        size: rect.width,
+        active: false,
+        ghostEl: null,
+        hoverSq: null,
+        targetSet: legalTargets,
+      };
+
+      window.addEventListener("pointermove", onPointerMove, { passive: false });
+      window.addEventListener("pointerup", onPointerUp);
+      window.addEventListener("pointercancel", onPointerUp);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      if (!drag.active && Math.hypot(dx, dy) < 6) return;
+
+      e.preventDefault();
+      if (!drag.active) {
+        drag.active = true;
+        selectedSq = drag.fromSq;
+        hintMove = null;
+        sync();
+
+        const piece = state.board[drag.fromSq]!;
+        const wrap = document.createElement("div");
+        wrap.className = "ch-drag-piece";
+        wrap.style.width = `${drag.size}px`;
+        wrap.style.height = `${drag.size}px`;
+        const img = document.createElement("img");
+        img.src = pieceSrc(piece);
+        img.alt = "";
+        wrap.appendChild(img);
+        dragLayer.appendChild(wrap);
+        drag.ghostEl = wrap;
+        setClassFlag(sqRefs[drag.fromSq].img, "ch-piece--ghost", true);
+      }
+
+      if (drag.ghostEl) {
+        drag.ghostEl.style.transform = `translate3d(${e.clientX - drag.size / 2}px, ${e.clientY - drag.size / 2}px, 0)`;
+      }
+
+      // Hit-test board square under pointer
+      const bRect = boardEl.getBoundingClientRect();
+      let nextHover: number | null = null;
+      if (
+        e.clientX >= bRect.left &&
+        e.clientX <= bRect.right &&
+        e.clientY >= bRect.top &&
+        e.clientY <= bRect.bottom
+      ) {
+        const visCol = Math.min(7, Math.max(0, Math.floor(((e.clientX - bRect.left) / bRect.width) * 8)));
+        const visRow = Math.min(7, Math.max(0, Math.floor(((e.clientY - bRect.top) / bRect.height) * 8)));
+        const sq = flipped ? 63 - (visRow * 8 + visCol) : visRow * 8 + visCol;
+        if (drag.targetSet.has(sq)) nextHover = sq;
+      }
+
+      if (drag.hoverSq !== nextHover) {
+        clearHoverSq(drag.hoverSq);
+        drag.hoverSq = nextHover;
+        if (nextHover !== null) {
+          setClassFlag(sqRefs[nextHover].btn, "ch-sq--hover", true);
+        }
+      }
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const d = drag;
+      drag = null;
+
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+
+      if (d.active) {
+        clearHoverSq(d.hoverSq);
+        d.ghostEl?.remove();
+        setClassFlag(sqRefs[d.fromSq].img, "ch-piece--ghost", false);
+
+        if (d.hoverSq !== null && tryPlayFromTo(d.fromSq, d.hoverSq)) {
+          return;
+        }
+        selectedSq = null;
+        sync();
+        return;
+      }
+
+      // Tap / click toggle selection
+      selectedSq = selectedSq === d.fromSq ? null : d.fromSq;
+      hintMove = null;
+      sync();
+    };
+
+    promoBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!pendingPromoMoves) return;
+        const pt = btn.dataset.chPromo as PromoType;
+        const match = pendingPromoMoves.find((m) => m.promotion === pt);
+        if (match) commitHumanMove(match);
+      });
+    });
+
+    const startFreshGame = (newColor: PieceColor = state.humanColor) => {
+      clearTimer();
+      selectedSq = null;
+      hintMove = null;
+      pendingPromoMoves = null;
+      recordedGameOver = false;
+      setClassFlag(promoOverlay, "hidden", true);
+      state = createChessGame(newColor, stats.difficulty);
+      flipped = newColor === "b";
+      stats.humanColor = newColor;
+      saveStats();
+      setText(statusEl, newColor === "w" ? "Your move (White)." : "Bot opens as White...");
+      sync();
+      if (state.turn !== state.humanColor) scheduleBotTurn();
+    };
+
+    btnNew.addEventListener("click", () => startFreshGame(state.humanColor));
+    btnWinNew.addEventListener("click", () => startFreshGame(state.humanColor));
+
+    btnFlip.addEventListener("click", () => {
+      flipped = !flipped;
+      sync();
+    });
+
+    btnUndo.addEventListener("click", () => {
+      if (pendingPromoMoves || state.history.length === 0) return;
+      clearTimer();
+      // Undo back to human's turn (usually 2 plies, or 1 if bot hasn't replied yet)
+      const plies = state.turn === state.humanColor && state.history.length >= 2 ? 2 : 1;
+      undoChessMove(state, plies);
+      // If somehow still bot's turn (e.g. Black human at move 1), undo 1 more or let bot move
+      if (state.turn !== state.humanColor && state.history.length > 0) {
+        undoChessMove(state, 1);
+      }
+      selectedSq = null;
+      hintMove = null;
+      recordedGameOver = false;
+      setText(statusEl, "Move undone.");
+      sync();
+      if (state.turn !== state.humanColor) scheduleBotTurn();
+    });
+
+    btnHint.addEventListener("click", () => {
+      if (state.status !== "playing" || state.turn !== state.humanColor) return;
+      hintMove = chooseBestChessMove(state, "master");
+      selectedSq = hintMove?.from ?? null;
+      sync();
+    });
+
+    sideBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const c = btn.dataset.chSide as PieceColor | undefined;
+        if (!c || c === state.humanColor) return;
+        startFreshGame(c);
+      });
+    });
+
+    diffBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const d = btn.dataset.chDiff as ChessDifficulty | undefined;
+        if (!d) return;
+        stats.difficulty = d;
+        state.difficulty = d;
+        saveStats();
+        sync();
+        setText(statusEl, `Bot set to ${d[0].toUpperCase()}${d.slice(1)}.`);
+      });
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (root.offsetParent === null) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        btnUndo.click();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const k = e.key.toLowerCase();
+      if (k === "h") {
+        e.preventDefault();
+        btnHint.click();
+      } else if (k === "f") {
+        e.preventDefault();
+        btnFlip.click();
+      } else if (k === "n") {
+        e.preventDefault();
+        btnNew.click();
+      } else if (k === "escape" && (selectedSq !== null || hintMove !== null)) {
+        selectedSq = null;
+        hintMove = null;
+        sync();
+      }
+    });
+
+    sync();
+    if (state.turn !== state.humanColor) scheduleBotTurn();
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => requestAnimationFrame(initChess));
+  } else {
+    requestAnimationFrame(initChess);
+  }
+</script>

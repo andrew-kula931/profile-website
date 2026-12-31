@@ -1,0 +1,2362 @@
+---
+const baseUrl = "/profile-website";
+---
+
+<section
+  id="solitaire-root"
+  data-base-url={baseUrl}
+  class="flex flex-col gap-3 sm:gap-4"
+  aria-label="Klondike Solitaire Game"
+>
+  <!-- Toolbar & Stats -->
+  <div class="flex flex-col gap-2.5 rounded-xl border border-stone-300/80 bg-stone-50/90 p-3 shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-slate-900/85 sm:p-3.5">
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Stats -->
+      <div
+        class="flex flex-wrap items-center gap-3 sm:gap-5 font-mono text-xs sm:text-sm"
+        aria-live="off"
+      >
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+            Score
+          </span>
+          <span
+            id="sol-score"
+            class="min-w-[2.5ch] font-bold tabular-nums text-stone-900 dark:text-white"
+          >
+            0
+          </span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+            Moves
+          </span>
+          <span
+            id="sol-moves"
+            class="min-w-[2ch] font-bold tabular-nums text-stone-900 dark:text-white"
+          >
+            0
+          </span>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+            Time
+          </span>
+          <span
+            id="sol-time"
+            class="min-w-[4.5ch] font-bold tabular-nums text-stone-900 dark:text-white"
+          >
+            00:00
+          </span>
+        </div>
+        <div class="hidden sm:flex items-baseline gap-1.5 border-l border-stone-300/80 pl-4 dark:border-slate-700">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+            Best
+          </span>
+          <span
+            id="sol-best"
+            class="font-bold tabular-nums text-blue-600 dark:text-sky-400"
+          >
+            0
+          </span>
+        </div>
+        <div class="hidden md:flex items-baseline gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+            Wins
+          </span>
+          <span
+            id="sol-wins"
+            class="font-bold tabular-nums text-emerald-600 dark:text-emerald-400"
+          >
+            0
+          </span>
+        </div>
+      </div>
+
+      <!-- Draw mode toggle -->
+      <div
+        role="group"
+        aria-label="Draw mode"
+        class="inline-flex rounded-lg border border-stone-300/80 bg-stone-200/70 p-0.5 dark:border-slate-700 dark:bg-slate-800/80"
+      >
+        <button
+          type="button"
+          id="sol-draw-1"
+          data-draw-mode="1"
+          aria-pressed="true"
+          class="sol-mode-btn rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold transition-all cursor-pointer"
+        >
+          Draw 1
+        </button>
+        <button
+          type="button"
+          id="sol-draw-3"
+          data-draw-mode="3"
+          aria-pressed="false"
+          class="sol-mode-btn rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold transition-all cursor-pointer"
+        >
+          Draw 3
+        </button>
+      </div>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 border-t border-stone-200/90 pt-2.5 dark:border-slate-800">
+      <button type="button" id="sol-new" class="sol-btn sol-btn--primary">
+        <svg
+          class="h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        <span>New Game</span>
+      </button>
+
+      <button
+        type="button"
+        id="sol-reset"
+        class="sol-btn"
+        title="Replay current deal (R)"
+      >
+        <svg
+          class="h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span>Reset</span>
+      </button>
+
+      <button
+        type="button"
+        id="sol-undo"
+        class="sol-btn"
+        disabled
+        title="Undo last move (Ctrl+Z)"
+      >
+        <svg
+          class="h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M9 14 4 9l5-5" />
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+        </svg>
+        <span>Undo</span>
+      </button>
+
+      <button
+        type="button"
+        id="sol-hint"
+        class="sol-btn"
+        title="Show a hint (H)"
+      >
+        <svg
+          class="h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M9 18h6" />
+          <path d="M10 22h4" />
+          <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z" />
+        </svg>
+        <span>Hint</span>
+      </button>
+
+      <button type="button" id="sol-autocomplete" class="sol-btn hidden">
+        <svg
+          class="h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+        </svg>
+        <span>Auto-Complete</span>
+      </button>
+
+      <span
+        id="sol-status"
+        role="status"
+        aria-live="polite"
+        class="ml-auto hidden text-xs font-medium text-stone-600 dark:text-slate-300 md:inline"
+      ></span>
+    </div>
+
+    <div
+      id="sol-status-mobile"
+      aria-live="polite"
+      class="min-h-[1rem] text-[11px] font-medium text-stone-600 dark:text-slate-300 md:hidden"
+    ></div>
+  </div>
+
+  <!-- Felt Game Table -->
+  <div
+    id="sol-table-wrap"
+    class="relative overflow-hidden rounded-2xl border border-stone-400/50 shadow-xl dark:border-slate-700/80"
+  >
+    <div id="sol-table" class="sol-table select-none">
+      <!-- Top Row: Stock, Waste, Spacer, 4 Foundations -->
+      <div class="sol-grid sol-top-row">
+        <div
+          id="sol-stock"
+          data-zone="stock"
+          role="button"
+          tabindex="0"
+          aria-label="Stock pile: draw card"
+          class="sol-slot sol-stock-slot cursor-pointer"
+        ></div>
+
+        <div
+          id="sol-waste"
+          data-zone="waste"
+          aria-label="Waste pile"
+          class="sol-waste-area"
+        ></div>
+
+        <div class="sol-spacer" aria-hidden="true"></div>
+
+        <div
+          data-zone="foundation"
+          data-index="0"
+          aria-label="Foundation pile 1"
+          class="sol-slot sol-foundation-slot"
+        >
+          <span class="sol-foundation-glyph" aria-hidden="true">
+            A
+          </span>
+        </div>
+        <div
+          data-zone="foundation"
+          data-index="1"
+          aria-label="Foundation pile 2"
+          class="sol-slot sol-foundation-slot"
+        >
+          <span class="sol-foundation-glyph" aria-hidden="true">
+            A
+          </span>
+        </div>
+        <div
+          data-zone="foundation"
+          data-index="2"
+          aria-label="Foundation pile 3"
+          class="sol-slot sol-foundation-slot"
+        >
+          <span class="sol-foundation-glyph" aria-hidden="true">
+            A
+          </span>
+        </div>
+        <div
+          data-zone="foundation"
+          data-index="3"
+          aria-label="Foundation pile 4"
+          class="sol-slot sol-foundation-slot"
+        >
+          <span class="sol-foundation-glyph" aria-hidden="true">
+            A
+          </span>
+        </div>
+      </div>
+
+      <!-- Tableau: 7 Columns -->
+      <div class="sol-grid sol-tableau-row" id="sol-tableau">
+        {Array.from({ length: 7 }).map((_, i) => (
+          <div
+            data-zone="tableau"
+            data-index={String(i)}
+            aria-label={`Tableau column ${i + 1}`}
+            class="sol-slot sol-tableau-col"
+          />
+        ))}
+      </div>
+    </div>
+
+    <!-- Floating drag layer -->
+    <div
+      id="sol-drag-layer"
+      class="pointer-events-none fixed inset-0 z-50"
+    ></div>
+
+    <!-- Win Overlay -->
+    <div
+      id="sol-win-overlay"
+      class="sol-win-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sol-win-title"
+    >
+      <canvas
+        id="sol-confetti"
+        class="pointer-events-none absolute inset-0 h-full w-full"
+      ></canvas>
+      <div class="relative z-10 flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-amber-300/60 bg-stone-50/95 p-6 text-center shadow-2xl backdrop-blur-md dark:border-amber-400/40 dark:bg-slate-900/95">
+        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300">
+          <svg
+            class="h-8 w-8"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+            <path d="M4 22h16" />
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+          </svg>
+        </div>
+
+        <div>
+          <h2
+            id="sol-win-title"
+            class="text-2xl font-bold tracking-tight text-stone-900 dark:text-white"
+          >
+            You Win!
+          </h2>
+          <p
+            id="sol-win-badge"
+            class="mt-1 hidden text-xs font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-300"
+          >
+            New Best Score
+          </p>
+        </div>
+
+        <div class="grid w-full grid-cols-3 gap-2 rounded-xl border border-stone-200 bg-stone-100/80 p-3 font-mono dark:border-slate-700/80 dark:bg-slate-800/80">
+          <div class="flex flex-col">
+            <span class="text-[10px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+              Score
+            </span>
+            <span
+              id="sol-win-score"
+              class="text-base font-bold text-stone-900 dark:text-white"
+            >
+              0
+            </span>
+          </div>
+          <div class="flex flex-col">
+            <span class="text-[10px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+              Moves
+            </span>
+            <span
+              id="sol-win-moves"
+              class="text-base font-bold text-stone-900 dark:text-white"
+            >
+              0
+            </span>
+          </div>
+          <div class="flex flex-col">
+            <span class="text-[10px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+              Time
+            </span>
+            <span
+              id="sol-win-time"
+              class="text-base font-bold text-stone-900 dark:text-white"
+            >
+              00:00
+            </span>
+          </div>
+        </div>
+
+        <div class="flex w-full items-center justify-center gap-2.5">
+          <button
+            type="button"
+            id="sol-win-replay"
+            class="sol-btn flex-1 justify-center"
+          >
+            Replay Deal
+          </button>
+          <button
+            type="button"
+            id="sol-win-new"
+            class="sol-btn sol-btn--primary flex-1 justify-center"
+          >
+            Play Again
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compact Rules & Controls -->
+  <details class="group rounded-xl border border-stone-300/80 bg-stone-50/80 text-sm text-stone-700 dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-slate-300">
+    <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 font-medium text-stone-800 transition-colors hover:text-blue-600 dark:text-slate-200 dark:hover:text-sky-400">
+      <span>How to Play &amp; Shortcuts</span>
+      <svg
+        class="h-4 w-4 transition-transform duration-200 group-open:rotate-180"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M19 9l-7 7-7-7"
+        />
+      </svg>
+    </summary>
+    <div class="grid grid-cols-1 gap-4 border-t border-stone-200/80 px-4 py-3 text-xs leading-relaxed dark:border-slate-800 sm:grid-cols-2 sm:text-sm">
+      <ul class="space-y-1.5 list-disc pl-4">
+        <li>
+          Build the 4 <strong>foundations</strong> up by suit from Ace (A) to
+          King (K).
+        </li>
+        <li>
+          Build the 7 <strong>tableau</strong> columns down in alternating
+          colors (e.g. red 9 on black 10).
+        </li>
+        <li>
+          Only a <strong>King</strong> (or a run starting with a King) can fill
+          an empty tableau column.
+        </li>
+        <li>
+          Move single cards or valid alternating-color face-up runs between
+          columns.
+        </li>
+        <li>
+          You may move top cards from foundations back to the tableau when
+          valid.
+        </li>
+        <li>
+          Switch between <strong>Draw 1</strong> and <strong>Draw 3</strong> at
+          any time. Recycle waste back to stock freely.
+        </li>
+      </ul>
+      <div class="space-y-2">
+        <p class="font-semibold text-stone-800 dark:text-slate-100">Controls</p>
+        <ul class="space-y-1 list-disc pl-4">
+          <li>
+            <strong>Drag &amp; Drop</strong> cards with mouse or touch.
+          </li>
+          <li>
+            <strong>Tap / Click</strong> a card to select it, then tap a
+            highlighted destination.
+          </li>
+          <li>
+            <strong>Double-tap / Double-click</strong> (or right-click) to
+            auto-move a card.
+          </li>
+        </ul>
+        <p class="pt-1 font-semibold text-stone-800 dark:text-slate-100">
+          Keyboard Shortcuts
+        </p>
+        <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
+          <span class="sol-kbd">Space / D Draw</span>
+          <span class="sol-kbd">Ctrl+Z Undo</span>
+          <span class="sol-kbd">H Hint</span>
+          <span class="sol-kbd">R Reset</span>
+          <span class="sol-kbd">N New</span>
+        </div>
+      </div>
+    </div>
+  </details>
+</section>
+
+<style>
+  .sol-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(120, 113, 108, 0.32);
+    background: rgba(245, 245, 244, 0.95);
+    padding: 0.375rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgb(41, 37, 36);
+    cursor: pointer;
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      transform 100ms ease,
+      opacity 140ms ease;
+    white-space: nowrap;
+  }
+
+  .sol-btn:hover:not(:disabled) {
+    background: rgb(231, 229, 228);
+    border-color: rgba(87, 83, 78, 0.5);
+  }
+
+  .sol-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .sol-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  .sol-btn--primary {
+    border-color: rgb(29, 78, 216);
+    background: rgb(37, 99, 235);
+    color: white;
+  }
+
+  .sol-btn--primary:hover:not(:disabled) {
+    background: rgb(29, 78, 216);
+    border-color: rgb(30, 64, 175);
+  }
+
+  .sol-btn--gold:hover:not(:disabled) {
+    background: linear-gradient(135deg, rgb(251, 191, 36), rgb(217, 119, 6));
+  }
+
+  :global(.dark) .sol-btn {
+    border-color: rgba(71, 85, 105, 0.8);
+    background: rgba(30, 41, 59, 0.9);
+    color: rgb(226, 232, 240);
+  }
+
+  :global(.dark) .sol-btn:hover:not(:disabled) {
+    background: rgba(51, 65, 85, 0.95);
+    border-color: rgba(56, 189, 248, 0.55);
+  }
+
+  :global(.dark) .sol-btn--primary {
+    border-color: rgb(56, 189, 248);
+    background: rgb(37, 99, 235);
+    color: white;
+  }
+
+  :global(.dark) .sol-btn--primary:hover:not(:disabled) {
+    background: rgb(59, 130, 246);
+  }
+
+  .sol-mode-btn {
+    color: rgb(87, 83, 78);
+  }
+
+  .sol-mode-btn[aria-pressed="true"] {
+    background: rgb(41, 37, 36);
+    color: rgb(250, 250, 249);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  }
+
+  :global(.dark) .sol-mode-btn {
+    color: rgb(148, 163, 184);
+  }
+
+  :global(.dark) .sol-mode-btn[aria-pressed="true"] {
+    background: rgb(37, 99, 235);
+    color: white;
+  }
+
+  .sol-kbd {
+    border-radius: 0.375rem;
+    border: 1px solid rgba(120, 113, 108, 0.35);
+    background: rgba(231, 229, 228, 0.7);
+    padding: 0.15rem 0.45rem;
+  }
+
+  :global(.dark) .sol-kbd {
+    border-color: rgba(71, 85, 105, 0.8);
+    background: rgba(30, 41, 59, 0.9);
+    color: rgb(226, 232, 240);
+  }
+
+  /* Game table styling */
+  .sol-table {
+    --sol-gap: 4px;
+    --sol-pad: 6px;
+    --sol-face-down-step: 7px;
+    --sol-face-up-step: 22px;
+    --sol-waste-step: 13px;
+
+    position: relative;
+    padding: var(--sol-pad) var(--sol-pad) 1.25rem;
+    min-height: 460px;
+    background:
+      radial-gradient(
+        ellipse at 50% 25%,
+        rgba(255, 255, 255, 0.08),
+        transparent 65%
+      ),
+      linear-gradient(160deg, #1f5e44 0%, #174934 55%, #113827 100%);
+    box-shadow: inset 0 2px 18px rgba(0, 0, 0, 0.28);
+  }
+
+  :global(.dark) .sol-table {
+    background:
+      radial-gradient(
+        ellipse at 50% 20%,
+        rgba(56, 189, 248, 0.06),
+        transparent 62%
+      ),
+      linear-gradient(160deg, #134030 0%, #0d2e22 55%, #081f17 100%);
+    box-shadow: inset 0 2px 24px rgba(0, 0, 0, 0.48);
+  }
+
+  @media (min-width: 520px) {
+    .sol-table {
+      --sol-gap: 8px;
+      --sol-pad: 12px;
+      --sol-face-down-step: 10px;
+      --sol-face-up-step: 26px;
+      --sol-waste-step: 18px;
+      min-height: 520px;
+    }
+  }
+
+  @media (min-width: 820px) {
+    .sol-table {
+      --sol-gap: 12px;
+      --sol-pad: 18px;
+      --sol-face-down-step: 12px;
+      --sol-face-up-step: 30px;
+      --sol-waste-step: 22px;
+      min-height: 580px;
+    }
+  }
+
+  .sol-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--sol-gap);
+  }
+
+  .sol-top-row {
+    margin-bottom: calc(var(--sol-gap) + 10px);
+  }
+
+  .sol-slot {
+    position: relative;
+    aspect-ratio: 5 / 7;
+    width: 100%;
+    border-radius: clamp(5px, 1vw, 10px);
+  }
+
+  .sol-stock-slot,
+  .sol-foundation-slot {
+    border: 1.5px dashed rgba(255, 255, 255, 0.28);
+    background: rgba(0, 0, 0, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .sol-stock-slot:hover {
+    border-color: rgba(255, 255, 255, 0.5);
+    background: rgba(0, 0, 0, 0.22);
+  }
+
+  .sol-stock-slot:focus-visible {
+    outline: 2px solid rgb(251, 191, 36);
+    outline-offset: 2px;
+  }
+
+  .sol-waste-area {
+    position: relative;
+    aspect-ratio: 5 / 7;
+    width: 100%;
+  }
+
+  .sol-foundation-glyph {
+    font-family: Georgia, "Liberation Serif", serif;
+    font-size: clamp(1rem, 2.8vw, 1.9rem);
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.26);
+    pointer-events: none;
+  }
+
+  .sol-tableau-col {
+    border: 1.5px dashed rgba(255, 255, 255, 0.14);
+    background: rgba(0, 0, 0, 0.08);
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease,
+      background-color 150ms ease;
+  }
+
+  .sol-tableau-col:has(:global(.sol-card)) {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  /* Card elements (created dynamically via JS, hence :global) */
+  :global(.sol-card) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    aspect-ratio: 5 / 7;
+    border-radius: clamp(4px, 1vw, 9px);
+    overflow: hidden;
+    background: #fdfcfa;
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.32),
+      0 0 0 0.5px rgba(0, 0, 0, 0.16);
+    transition:
+      box-shadow 140ms ease,
+      opacity 120ms ease;
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+
+  :global(.sol-card img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+
+  :global(.sol-card--faceup) {
+    cursor: grab;
+    touch-action: none;
+  }
+
+  :global(.sol-card--faceup:hover) {
+    box-shadow:
+      0 5px 12px rgba(0, 0, 0, 0.38),
+      0 0 0 1px rgba(255, 255, 255, 0.35);
+  }
+
+  :global(.sol-card--facedown) {
+    cursor: default;
+  }
+
+  :global(.sol-card--waste-under) {
+    cursor: default;
+    touch-action: auto;
+    filter: brightness(0.95);
+  }
+
+  :global(.sol-card--selected) {
+    box-shadow:
+      0 0 0 2.5px #fbbf24,
+      0 8px 18px rgba(0, 0, 0, 0.45) !important;
+    transform: translateY(-3px);
+  }
+
+  :global(.sol-card--ghost) {
+    opacity: 0.22;
+  }
+
+  :global(.sol-card--hint) {
+    box-shadow:
+      0 0 0 3px #38bdf8,
+      0 0 16px rgba(56, 189, 248, 0.85) !important;
+    animation: sol-hint-pulse 1s ease-in-out infinite;
+  }
+
+  :global(.sol-flip-flight) {
+    position: fixed;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    z-index: 950;
+    perspective: 900px;
+    will-change: transform;
+  }
+
+  :global(.sol-flip-inner) {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  :global(.sol-flip-face) {
+    position: absolute;
+    inset: 0;
+    border-radius: clamp(4px, 1vw, 9px);
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background: #fdfcfa;
+    box-shadow:
+      0 5px 14px rgba(0, 0, 0, 0.38),
+      0 0 0 0.5px rgba(0, 0, 0, 0.16);
+  }
+
+  :global(.sol-flip-face img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+
+  :global(.sol-flip-front) {
+    transform: rotateY(180deg);
+  }
+
+  :global(.sol-target-valid) {
+    box-shadow:
+      0 0 0 2.5px rgba(251, 191, 36, 0.9),
+      inset 0 0 16px rgba(251, 191, 36, 0.25) !important;
+    border-color: rgba(251, 191, 36, 0.95) !important;
+  }
+
+  :global(.sol-target-hover) {
+    box-shadow:
+      0 0 0 3px #34d399,
+      inset 0 0 18px rgba(52, 211, 153, 0.32) !important;
+    border-color: #34d399 !important;
+    background: rgba(52, 211, 153, 0.14) !important;
+  }
+
+  :global(.sol-target-hint) {
+    box-shadow:
+      0 0 0 3px #38bdf8,
+      0 0 16px rgba(56, 189, 248, 0.75) !important;
+    border-color: #38bdf8 !important;
+    animation: sol-hint-pulse 1s ease-in-out infinite;
+  }
+
+  :global(.sol-recycle-icon) {
+    width: 44%;
+    height: 44%;
+    color: rgba(255, 255, 255, 0.78);
+    pointer-events: none;
+  }
+
+  :global(.sol-stock-count) {
+    position: absolute;
+    bottom: -1px;
+    right: -1px;
+    z-index: 5;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: clamp(9px, 1.5vw, 11px);
+    font-weight: 700;
+    line-height: 1;
+    padding: 2px 5px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    pointer-events: none;
+  }
+
+  :global(.sol-drag-stack) {
+    position: fixed;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    z-index: 999;
+    will-change: transform;
+    filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.42));
+  }
+
+  :global(.sol-drag-stack .sol-card) {
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  }
+
+  .sol-win-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(4px);
+    animation: sol-fade-in 260ms ease-out;
+  }
+
+  .sol-win-overlay.hidden {
+    display: none;
+  }
+
+  @keyframes sol-hint-pulse {
+    0%,
+    100% {
+      box-shadow:
+        0 0 0 2.5px #38bdf8,
+        0 0 8px rgba(56, 189, 248, 0.55);
+    }
+    50% {
+      box-shadow:
+        0 0 0 3.5px #7dd3fc,
+        0 0 18px rgba(56, 189, 248, 0.95);
+    }
+  }
+
+  @keyframes sol-pulse-gold {
+    0%,
+    100% {
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
+    }
+    50% {
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.72);
+    }
+  }
+
+  @keyframes sol-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.sol-card),
+    :global(.sol-card--hint),
+    :global(.sol-target-hint),
+    .sol-btn--gold,
+    .sol-win-overlay {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+
+<script>
+  import { getAssetUrl, whenGameAssetsReady } from "../lib/asset_cache";
+  import {
+    type Card,
+    type DrawMode,
+    type GameState,
+    type HintMove,
+    type PileLocation,
+    canAutoComplete,
+    canMove,
+    cardDisplayName,
+    cardImageFile,
+    createGame,
+    drawFromStock,
+    executeMove,
+    findAutoCompleteMove,
+    findBestDestination,
+    findHint,
+    formatTime,
+    getMovableCards,
+    restartGame,
+    undoMove,
+  } from "../lib/solitaire";
+
+  const STATS_KEY = "solitaire_stats_v1";
+  const SAVE_KEY = "solitaire_game_v1";
+
+  interface StoredStats {
+    bestScore: number;
+    wins: number;
+    played: number;
+    drawMode: DrawMode;
+  }
+
+  interface DragState {
+    pointerId: number;
+    from: PileLocation;
+    cards: Card[];
+    startX: number;
+    startY: number;
+    offsetX: number;
+    offsetY: number;
+    cardWidth: number;
+    cardHeight: number;
+    active: boolean;
+    stackEl: HTMLElement | null;
+    hoverTarget: PileLocation | null;
+    sourceEls: HTMLElement[];
+  }
+
+  const initSolitaire = async () => {
+    const root = document.getElementById("solitaire-root");
+    if (!root) return;
+    const baseUrl = root.dataset.baseUrl ?? "/profile-website";
+    await whenGameAssetsReady(baseUrl);
+    const cardSrc = (file: string) => getAssetUrl(`${baseUrl}/cards/${file}`);
+
+    // DOM refs
+    const tableEl = document.getElementById("sol-table")!;
+    const stockEl = document.getElementById("sol-stock")!;
+    const wasteEl = document.getElementById("sol-waste")!;
+    const tableauEl = document.getElementById("sol-tableau")!;
+    const dragLayer = document.getElementById("sol-drag-layer")!;
+
+    const foundationEls = Array.from(
+      root.querySelectorAll<HTMLElement>(".sol-foundation-slot"),
+    );
+    const tableauEls = Array.from(
+      tableauEl.querySelectorAll<HTMLElement>(".sol-tableau-col"),
+    );
+
+    const scoreEl = document.getElementById("sol-score")!;
+    const movesEl = document.getElementById("sol-moves")!;
+    const timeEl = document.getElementById("sol-time")!;
+    const bestEl = document.getElementById("sol-best")!;
+    const winsEl = document.getElementById("sol-wins")!;
+    const statusEl = document.getElementById("sol-status")!;
+    const statusMobileEl = document.getElementById("sol-status-mobile")!;
+
+    const btnNew = document.getElementById("sol-new") as HTMLButtonElement;
+    const btnReset = document.getElementById("sol-reset") as HTMLButtonElement;
+    const btnUndo = document.getElementById("sol-undo") as HTMLButtonElement;
+    const btnHint = document.getElementById("sol-hint") as HTMLButtonElement;
+    const btnAuto = document.getElementById(
+      "sol-autocomplete",
+    ) as HTMLButtonElement;
+    const btnDraw1 = document.getElementById("sol-draw-1") as HTMLButtonElement;
+    const btnDraw3 = document.getElementById("sol-draw-3") as HTMLButtonElement;
+
+    const winOverlay = document.getElementById("sol-win-overlay")!;
+    const winBadge = document.getElementById("sol-win-badge")!;
+    const winScore = document.getElementById("sol-win-score")!;
+    const winMoves = document.getElementById("sol-win-moves")!;
+    const winTime = document.getElementById("sol-win-time")!;
+    const btnWinNew = document.getElementById(
+      "sol-win-new",
+    ) as HTMLButtonElement;
+    const btnWinReplay = document.getElementById(
+      "sol-win-replay",
+    ) as HTMLButtonElement;
+    const confettiCanvas = document.getElementById(
+      "sol-confetti",
+    ) as HTMLCanvasElement;
+
+    // Stats persistence
+    const loadStats = (): StoredStats => {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<StoredStats>;
+          return {
+            bestScore:
+              typeof parsed.bestScore === "number" ? parsed.bestScore : 0,
+            wins: typeof parsed.wins === "number" ? parsed.wins : 0,
+            played: typeof parsed.played === "number" ? parsed.played : 0,
+            drawMode: parsed.drawMode === 3 ? 3 : 1,
+          };
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      return { bestScore: 0, wins: 0, played: 0, drawMode: 1 };
+    };
+
+    const saveStats = () => {
+      try {
+        localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    const saveGame = () => {
+      try {
+        if (state.started && !state.won) {
+          localStorage.setItem(
+            SAVE_KEY,
+            JSON.stringify({ state, elapsedSeconds }),
+          );
+        } else {
+          localStorage.removeItem(SAVE_KEY);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    const loadSavedGame = (): {
+      state: GameState;
+      elapsedSeconds: number;
+    } | null => {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as {
+          state?: GameState;
+          elapsedSeconds?: number;
+        };
+        if (
+          parsed.state &&
+          Array.isArray(parsed.state.tableau) &&
+          parsed.state.tableau.length === 7 &&
+          Array.isArray(parsed.state.foundations) &&
+          parsed.state.foundations.length === 4 &&
+          Array.isArray(parsed.state.stock) &&
+          Array.isArray(parsed.state.waste) &&
+          !parsed.state.won
+        ) {
+          return {
+            state: parsed.state,
+            elapsedSeconds:
+              typeof parsed.elapsedSeconds === "number"
+                ? parsed.elapsedSeconds
+                : 0,
+          };
+        }
+      } catch {
+        // Ignore corrupted save
+      }
+      return null;
+    };
+
+    const stats = loadStats();
+    let state: GameState = createGame(undefined, stats.drawMode);
+    let elapsedSeconds = 0;
+    let timerId: number | null = null;
+    let autoTimerId: number | null = null;
+    let confettiRaf: number | null = null;
+    let selected: PileLocation | null = null;
+    let hint: HintMove | null = null;
+    let drag: DragState | null = null;
+    let lastClickInfo: { key: string; time: number } | null = null;
+    let suppressNextClick = false;
+    let statusTimeoutId: number | null = null;
+    let activeFlipCleanups: Array<() => void> = [];
+
+    // Persistent DOM elements keyed by card id so placing a card never recreates untouched cards
+    const cardEls = new Map<string, HTMLElement>();
+    const cardLocations = new Map<string, PileLocation>();
+
+    const stockBackEl = document.createElement("div");
+    stockBackEl.className = "sol-card sol-card--facedown";
+    stockBackEl.setAttribute("aria-hidden", "true");
+    {
+      const img = document.createElement("img");
+      img.src = cardSrc("back.png");
+      img.alt = "Playing card back";
+      img.draggable = false;
+      img.decoding = "sync";
+      stockBackEl.appendChild(img);
+    }
+
+    const stockCountEl = document.createElement("span");
+    stockCountEl.className = "sol-stock-count";
+
+    const stockRecycleEl = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "svg",
+    );
+    stockRecycleEl.setAttribute("class", "sol-recycle-icon");
+    stockRecycleEl.setAttribute("viewBox", "0 0 24 24");
+    stockRecycleEl.setAttribute("fill", "none");
+    stockRecycleEl.setAttribute("stroke", "currentColor");
+    stockRecycleEl.setAttribute("stroke-width", "2.2");
+    stockRecycleEl.setAttribute("stroke-linecap", "round");
+    stockRecycleEl.setAttribute("stroke-linejoin", "round");
+    stockRecycleEl.setAttribute("aria-hidden", "true");
+    stockRecycleEl.innerHTML =
+      '<path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" />';
+
+    const finishActiveFlips = () => {
+      if (activeFlipCleanups.length === 0) return;
+      const toRun = activeFlipCleanups;
+      activeFlipCleanups = [];
+      for (const cleanup of toRun) cleanup();
+    };
+
+    const saved = loadSavedGame();
+    if (saved) {
+      state = saved.state;
+      elapsedSeconds = saved.elapsedSeconds;
+      stats.drawMode = state.drawMode;
+    }
+
+    const setStatus = (msg: string, autoClearMs = 0) => {
+      statusEl.textContent = msg;
+      statusMobileEl.textContent = msg;
+      if (statusTimeoutId !== null) {
+        window.clearTimeout(statusTimeoutId);
+        statusTimeoutId = null;
+      }
+      if (autoClearMs > 0) {
+        statusTimeoutId = window.setTimeout(() => {
+          statusEl.textContent = "";
+          statusMobileEl.textContent = "";
+          statusTimeoutId = null;
+        }, autoClearMs);
+      }
+    };
+
+    const startTimer = () => {
+      if (timerId !== null || state.won) return;
+      timerId = window.setInterval(() => {
+        if (!state.started || state.won) {
+          stopTimer();
+          return;
+        }
+        elapsedSeconds++;
+        timeEl.textContent = formatTime(elapsedSeconds);
+      }, 1000);
+    };
+
+    const stopTimer = () => {
+      if (timerId !== null) {
+        window.clearInterval(timerId);
+        timerId = null;
+      }
+    };
+
+    const stopAutoComplete = () => {
+      if (autoTimerId !== null) {
+        window.clearTimeout(autoTimerId);
+        autoTimerId = null;
+      }
+    };
+
+    const stopConfetti = () => {
+      if (confettiRaf !== null) {
+        cancelAnimationFrame(confettiRaf);
+        confettiRaf = null;
+      }
+    };
+
+    const launchConfetti = () => {
+      stopConfetti();
+      const rect = winOverlay.getBoundingClientRect();
+      confettiCanvas.width = Math.max(1, Math.floor(rect.width));
+      confettiCanvas.height = Math.max(1, Math.floor(rect.height));
+      const ctx = confettiCanvas.getContext("2d");
+      if (!ctx) return;
+
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      const palette = [
+        "#f59e0b",
+        "#ef4444",
+        "#38bdf8",
+        "#34d399",
+        "#f8fafc",
+        "#a78bfa",
+      ];
+      const pieces = Array.from({ length: 85 }, () => ({
+        x: Math.random() * confettiCanvas.width,
+        y: -20 - Math.random() * 180,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 6,
+        vx: (Math.random() - 0.5) * 2.6,
+        vy: 2.2 + Math.random() * 3.2,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.16,
+        color: palette[Math.floor(Math.random() * palette.length)],
+      }));
+
+      let frames = 0;
+      const tick = () => {
+        frames++;
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        for (const p of pieces) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          p.vy += 0.03;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+        if (frames < 260) {
+          confettiRaf = requestAnimationFrame(tick);
+        } else {
+          ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          confettiRaf = null;
+        }
+      };
+      confettiRaf = requestAnimationFrame(tick);
+    };
+
+    const getTableMetrics = () => {
+      const cs = getComputedStyle(tableEl);
+      return {
+        faceDownStep:
+          parseFloat(cs.getPropertyValue("--sol-face-down-step")) || 10,
+        faceUpStep: parseFloat(cs.getPropertyValue("--sol-face-up-step")) || 26,
+        wasteStep: parseFloat(cs.getPropertyValue("--sol-waste-step")) || 18,
+      };
+    };
+
+    const locKey = (loc: PileLocation): string => {
+      if (loc.zone === "stock") return "stock";
+      if (loc.zone === "waste") return "waste";
+      if (loc.zone === "foundation") return `f:${loc.index}`;
+      return `t:${loc.index}:${loc.cardIndex ?? -1}`;
+    };
+
+    const sameSelection = (
+      a: PileLocation | null,
+      b: PileLocation | null,
+    ): boolean => {
+      if (!a || !b) return false;
+      return locKey(a) === locKey(b);
+    };
+
+    const isCardSelected = (
+      loc: PileLocation,
+      idxInTableau?: number,
+    ): boolean => {
+      if (!selected) return false;
+      if (selected.zone !== loc.zone) return false;
+      if (selected.zone === "waste") return true;
+      if (selected.zone === "foundation" && loc.zone === "foundation") {
+        return selected.index === loc.index;
+      }
+      if (selected.zone === "tableau" && loc.zone === "tableau") {
+        if (selected.index !== loc.index) return false;
+        const selStart =
+          selected.cardIndex ?? state.tableau[selected.index].length - 1;
+        return (idxInTableau ?? 0) >= selStart;
+      }
+      return false;
+    };
+
+    const isCardHinted = (cardId: string): boolean => {
+      return hint !== null && hint.cardIds.includes(cardId);
+    };
+
+    const isTargetHinted = (
+      zone: "stock" | "foundation" | "tableau",
+      index?: number,
+    ): boolean => {
+      if (!hint) return false;
+      if (zone === "stock" && hint.from.zone === "stock") return true;
+      if (
+        zone === "foundation" &&
+        hint.to.zone === "foundation" &&
+        hint.to.index === index
+      )
+        return true;
+      if (
+        zone === "tableau" &&
+        hint.to.zone === "tableau" &&
+        hint.to.index === index
+      )
+        return true;
+      return false;
+    };
+
+    const createStaticCardEl = (
+      card: Card,
+      options: { topPx?: number; zIndex?: number; widthPx?: number },
+    ): HTMLElement => {
+      const el = document.createElement("div");
+      el.className = "sol-card sol-card--faceup";
+      if (options.zIndex !== undefined)
+        el.style.zIndex = String(options.zIndex);
+      if (options.topPx !== undefined) el.style.top = `${options.topPx}px`;
+      if (options.widthPx !== undefined)
+        el.style.width = `${options.widthPx}px`;
+      const img = document.createElement("img");
+      img.src = cardSrc(card.faceUp ? cardImageFile(card) : "back.png");
+      img.alt = card.faceUp ? cardDisplayName(card) : "Playing card back";
+      img.draggable = false;
+      img.decoding = "sync";
+      el.appendChild(img);
+      return el;
+    };
+
+    const getOrCreateCardEl = (card: Card): HTMLElement => {
+      let el = cardEls.get(card.id);
+      if (el) return el;
+
+      el = document.createElement("div");
+      el.className = "sol-card";
+      el.dataset.cardId = card.id;
+      el.dataset.faceUp = "";
+
+      const img = document.createElement("img");
+      img.draggable = false;
+      img.decoding = "sync";
+      el.appendChild(img);
+
+      el.addEventListener("pointerdown", (e) => {
+        const loc = cardLocations.get(card.id);
+        if (!loc) return;
+        onCardPointerDown(e, loc, el!);
+      });
+      el.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        if (state.won) return;
+        const loc = cardLocations.get(card.id);
+        if (!loc) return;
+        clearHintAndSelection();
+        const dest = findBestDestination(state, loc);
+        if (dest) {
+          commitMove(loc, dest);
+        } else {
+          setStatus("No valid auto-move for that card.", 1800);
+        }
+      });
+
+      cardEls.set(card.id, el);
+      return el;
+    };
+
+    const setClassFlag = (el: HTMLElement, cls: string, active: boolean) => {
+      if (el.classList.contains(cls) !== active) {
+        el.classList.toggle(cls, active);
+      }
+    };
+
+    const syncCardEl = (
+      card: Card,
+      options: {
+        interactive: boolean;
+        loc?: PileLocation;
+        isSelected?: boolean;
+        isHinted?: boolean;
+        wasteUnder?: boolean;
+        zIndex?: number;
+        topPx?: number;
+        leftPx?: number;
+      },
+    ): HTMLElement => {
+      const el = getOrCreateCardEl(card);
+      const faceUpStr = String(card.faceUp);
+
+      if (el.dataset.faceUp !== faceUpStr) {
+        el.dataset.faceUp = faceUpStr;
+        const img = el.firstElementChild as HTMLImageElement;
+        img.src = cardSrc(card.faceUp ? cardImageFile(card) : "back.png");
+        img.alt = card.faceUp ? cardDisplayName(card) : "Playing card back";
+        el.setAttribute(
+          "aria-label",
+          card.faceUp ? cardDisplayName(card) : "Face-down card",
+        );
+      }
+
+      if (options.interactive && options.loc && card.faceUp) {
+        cardLocations.set(card.id, options.loc);
+      } else {
+        cardLocations.delete(card.id);
+      }
+
+      setClassFlag(el, "sol-card--faceup", card.faceUp && !options.wasteUnder);
+      setClassFlag(
+        el,
+        "sol-card--waste-under",
+        card.faceUp && Boolean(options.wasteUnder),
+      );
+      setClassFlag(el, "sol-card--facedown", !card.faceUp);
+      setClassFlag(el, "sol-card--selected", Boolean(options.isSelected));
+      setClassFlag(el, "sol-card--hint", Boolean(options.isHinted));
+
+      const nextZ = options.zIndex !== undefined ? String(options.zIndex) : "";
+      if (el.style.zIndex !== nextZ) el.style.zIndex = nextZ;
+
+      const nextTop = options.topPx !== undefined ? `${options.topPx}px` : "";
+      if (el.style.top !== nextTop) el.style.top = nextTop;
+
+      const nextLeft =
+        options.leftPx !== undefined ? `${options.leftPx}px` : "";
+      if (el.style.left !== nextLeft) el.style.left = nextLeft;
+
+      return el;
+    };
+
+    const createFlipTwin = (
+      card: Card,
+      rect: DOMRect,
+    ): { outer: HTMLElement; inner: HTMLElement } => {
+      const outer = document.createElement("div");
+      outer.className = "sol-flip-flight";
+      outer.style.width = `${rect.width}px`;
+      outer.style.height = `${rect.height}px`;
+      outer.style.left = `${rect.left}px`;
+      outer.style.top = `${rect.top}px`;
+
+      const inner = document.createElement("div");
+      inner.className = "sol-flip-inner";
+
+      const backFace = document.createElement("div");
+      backFace.className = "sol-flip-face sol-flip-back";
+      const backImg = document.createElement("img");
+      backImg.src = cardSrc("back.png");
+      backImg.alt = "";
+      backImg.draggable = false;
+      backImg.decoding = "sync";
+      backFace.appendChild(backImg);
+
+      const frontFace = document.createElement("div");
+      frontFace.className = "sol-flip-face sol-flip-front";
+      const frontImg = document.createElement("img");
+      frontImg.src = cardSrc(cardImageFile(card));
+      frontImg.alt = "";
+      frontImg.draggable = false;
+      frontImg.decoding = "sync";
+      frontFace.appendChild(frontImg);
+
+      inner.appendChild(backFace);
+      inner.appendChild(frontFace);
+      outer.appendChild(inner);
+      return { outer, inner };
+    };
+
+    const prefersReducedMotion = () =>
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const animateStockDraw = (drawnCards: Card[], stockRect: DOMRect) => {
+      if (prefersReducedMotion() || drawnCards.length === 0) return;
+
+      drawnCards.forEach((card, i) => {
+        const targetEl = cardEls.get(card.id);
+        if (!targetEl || !wasteEl.contains(targetEl)) return;
+
+        const targetRect = targetEl.getBoundingClientRect();
+        if (targetRect.width === 0 || targetRect.height === 0) return;
+
+        const { outer, inner } = createFlipTwin(card, stockRect);
+        outer.style.zIndex = String(950 + i);
+        dragLayer.appendChild(outer);
+
+        targetEl.style.visibility = "hidden";
+
+        const delay = i * 55;
+        const duration = 290;
+        const dx = targetRect.left - stockRect.left;
+        const dy = targetRect.top - stockRect.top;
+
+        const moveAnim = outer.animate(
+          [
+            { transform: `translate3d(0px, 0px, 0) scale(1)` },
+            {
+              transform: `translate3d(${dx * 0.5}px, ${dy * 0.5 - 10}px, 0) scale(1.06)`,
+              offset: 0.5,
+            },
+            { transform: `translate3d(${dx}px, ${dy}px, 0) scale(1)` },
+          ],
+          {
+            duration,
+            delay,
+            easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
+            fill: "both",
+          },
+        );
+
+        const flipAnim = inner.animate(
+          [{ transform: "rotateY(0deg)" }, { transform: "rotateY(180deg)" }],
+          {
+            duration,
+            delay,
+            easing: "cubic-bezier(0.35, 0.1, 0.25, 1)",
+            fill: "both",
+          },
+        );
+
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          moveAnim.cancel();
+          flipAnim.cancel();
+          outer.remove();
+          targetEl.style.visibility = "";
+        };
+
+        activeFlipCleanups.push(cleanup);
+        moveAnim.onfinish = () => {
+          cleanup();
+          activeFlipCleanups = activeFlipCleanups.filter(
+            (fn) => fn !== cleanup,
+          );
+        };
+      });
+    };
+
+    const animateInPlaceFlip = (card: Card) => {
+      if (prefersReducedMotion()) return;
+      const targetEl = cardEls.get(card.id);
+      if (!targetEl) return;
+
+      const rect = targetEl.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const { outer, inner } = createFlipTwin(card, rect);
+      outer.style.zIndex = "940";
+      dragLayer.appendChild(outer);
+
+      targetEl.style.visibility = "hidden";
+
+      const flipAnim = inner.animate(
+        [{ transform: "rotateY(0deg)" }, { transform: "rotateY(180deg)" }],
+        {
+          duration: 240,
+          easing: "cubic-bezier(0.35, 0.1, 0.25, 1)",
+          fill: "both",
+        },
+      );
+
+      let cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        flipAnim.cancel();
+        outer.remove();
+        targetEl.style.visibility = "";
+      };
+
+      activeFlipCleanups.push(cleanup);
+      flipAnim.onfinish = () => {
+        cleanup();
+        activeFlipCleanups = activeFlipCleanups.filter((fn) => fn !== cleanup);
+      };
+    };
+
+    const placeCardsInOrder = (
+      container: HTMLElement,
+      desired: HTMLElement[],
+    ) => {
+      for (let i = 0; i < desired.length; i++) {
+        const el = desired[i];
+        const currentCardNodes = Array.from(container.children).filter((n) =>
+          n.classList.contains("sol-card"),
+        );
+        if (currentCardNodes[i] !== el) {
+          container.appendChild(el);
+        }
+      }
+    };
+
+    const pruneUnlistedCards = (
+      container: HTMLElement,
+      keep: Set<HTMLElement>,
+    ) => {
+      const existing = Array.from(container.children).filter((n) =>
+        n.classList.contains("sol-card"),
+      );
+      for (const el of existing) {
+        if (!keep.has(el as HTMLElement)) {
+          el.remove();
+        }
+      }
+    };
+
+    const clearHintAndSelection = () => {
+      selected = null;
+      hint = null;
+    };
+
+    const updateHUD = () => {
+      scoreEl.textContent = String(state.score);
+      movesEl.textContent = String(state.moves);
+      timeEl.textContent = formatTime(elapsedSeconds);
+      bestEl.textContent = String(stats.bestScore);
+      winsEl.textContent = String(stats.wins);
+
+      btnUndo.disabled = state.history.length === 0 || state.won;
+      btnDraw1.setAttribute("aria-pressed", String(state.drawMode === 1));
+      btnDraw3.setAttribute("aria-pressed", String(state.drawMode === 3));
+
+      const autoAvail = canAutoComplete(state);
+      btnAuto.classList.toggle("hidden", !autoAvail);
+    };
+
+    const handleWin = () => {
+      stopTimer();
+      stopAutoComplete();
+      const isNewBest = state.score > stats.bestScore;
+      if (isNewBest) stats.bestScore = state.score;
+      stats.wins++;
+      saveStats();
+      saveGame();
+
+      winScore.textContent = String(state.score);
+      winMoves.textContent = String(state.moves);
+      winTime.textContent = formatTime(elapsedSeconds);
+      winBadge.classList.toggle("hidden", !isNewBest);
+      winOverlay.classList.remove("hidden");
+      setStatus("Congratulations! You won!");
+      updateHUD();
+      launchConfetti();
+    };
+
+    const render = () => {
+      const { faceDownStep, faceUpStep, wasteStep } = getTableMetrics();
+
+      // Update target highlight states only where changed
+      setClassFlag(stockEl, "sol-target-hint", isTargetHinted("stock"));
+
+      // 1. Stock (persistent elements — never blinks)
+      if (state.stock.length > 0) {
+        if (stockBackEl.parentElement !== stockEl) {
+          stockEl.appendChild(stockBackEl);
+        }
+        const countText = String(state.stock.length);
+        if (stockCountEl.textContent !== countText) {
+          stockCountEl.textContent = countText;
+        }
+        if (stockCountEl.parentElement !== stockEl) {
+          stockEl.appendChild(stockCountEl);
+        }
+        if (stockRecycleEl.parentElement === stockEl) {
+          stockRecycleEl.remove();
+        }
+        const label = `Stock pile: ${state.stock.length} cards remaining. Click to draw.`;
+        if (stockEl.getAttribute("aria-label") !== label) {
+          stockEl.setAttribute("aria-label", label);
+        }
+      } else if (state.waste.length > 0) {
+        if (stockBackEl.parentElement === stockEl) stockBackEl.remove();
+        if (stockCountEl.parentElement === stockEl) stockCountEl.remove();
+        if (stockRecycleEl.parentElement !== stockEl) {
+          stockEl.appendChild(stockRecycleEl);
+        }
+        const label = "Stock empty. Click to recycle waste pile.";
+        if (stockEl.getAttribute("aria-label") !== label) {
+          stockEl.setAttribute("aria-label", label);
+        }
+      } else {
+        if (stockBackEl.parentElement === stockEl) stockBackEl.remove();
+        if (stockCountEl.parentElement === stockEl) stockCountEl.remove();
+        if (stockRecycleEl.parentElement === stockEl) stockRecycleEl.remove();
+        const label = "Stock pile is empty.";
+        if (stockEl.getAttribute("aria-label") !== label) {
+          stockEl.setAttribute("aria-label", label);
+        }
+      }
+
+      // Compute all visible card elements first so moved cards transfer atomically without blinking
+      const wasteDesired: HTMLElement[] = [];
+      if (state.waste.length > 0) {
+        const visibleCount =
+          state.drawMode === 3 ? Math.min(3, state.waste.length) : 1;
+        const startIdx = state.waste.length - visibleCount;
+        for (let i = 0; i < visibleCount; i++) {
+          const card = state.waste[startIdx + i];
+          const isTop = i === visibleCount - 1;
+          const loc: PileLocation = { zone: "waste" };
+          const cardEl = syncCardEl(card, {
+            interactive: isTop,
+            loc: isTop ? loc : undefined,
+            isSelected: isTop && isCardSelected(loc),
+            isHinted: isTop && isCardHinted(card.id),
+            wasteUnder: !isTop,
+            zIndex: i + 1,
+            leftPx: state.drawMode === 3 ? i * wasteStep : 0,
+          });
+          wasteDesired.push(cardEl);
+        }
+      }
+
+      const foundationDesired: HTMLElement[][] = [];
+      for (let i = 0; i < 4; i++) {
+        const slot = foundationEls[i];
+        const pile = state.foundations[i];
+        const desired: HTMLElement[] = [];
+        if (pile.length > 0) {
+          const top = pile[pile.length - 1];
+          const loc: PileLocation = { zone: "foundation", index: i };
+          desired.push(
+            syncCardEl(top, {
+              interactive: true,
+              loc,
+              isSelected: isCardSelected(loc),
+              isHinted: isCardHinted(top.id),
+              zIndex: 2,
+            }),
+          );
+        }
+        foundationDesired.push(desired);
+
+        const fDest: PileLocation = { zone: "foundation", index: i };
+        setClassFlag(
+          slot,
+          "sol-target-valid",
+          Boolean(selected && canMove(state, selected, fDest)),
+        );
+        setClassFlag(slot, "sol-target-hint", isTargetHinted("foundation", i));
+        setClassFlag(slot, "sol-target-hover", false);
+      }
+
+      let maxColHeight = 0;
+      const sampleRect = tableauEls[0].getBoundingClientRect();
+      const colCardH = sampleRect.width > 0 ? (sampleRect.width * 7) / 5 : 100;
+      const tableauDesired: HTMLElement[][] = [];
+
+      for (let col = 0; col < 7; col++) {
+        const colEl = tableauEls[col];
+        const pile = state.tableau[col];
+        const desired: HTMLElement[] = [];
+        let yOffset = 0;
+
+        for (let idx = 0; idx < pile.length; idx++) {
+          const card = pile[idx];
+          const loc: PileLocation = {
+            zone: "tableau",
+            index: col,
+            cardIndex: idx,
+          };
+          desired.push(
+            syncCardEl(card, {
+              interactive: card.faceUp,
+              loc,
+              isSelected: card.faceUp && isCardSelected(loc, idx),
+              isHinted: card.faceUp && isCardHinted(card.id),
+              zIndex: idx + 1,
+              topPx: yOffset,
+            }),
+          );
+          yOffset += card.faceUp ? faceUpStep : faceDownStep;
+        }
+        tableauDesired.push(desired);
+
+        if (pile.length > 0) {
+          const lastStep = pile[pile.length - 1].faceUp
+            ? faceUpStep
+            : faceDownStep;
+          const totalH = yOffset - lastStep + colCardH;
+          if (totalH > maxColHeight) maxColHeight = totalH;
+        }
+
+        const tDest: PileLocation = { zone: "tableau", index: col };
+        setClassFlag(
+          colEl,
+          "sol-target-valid",
+          Boolean(selected && canMove(state, selected, tDest)),
+        );
+        setClassFlag(colEl, "sol-target-hint", isTargetHinted("tableau", col));
+        setClassFlag(colEl, "sol-target-hover", false);
+      }
+
+      // First move/order cards into their target containers (zero detach-reattach flicker)
+      placeCardsInOrder(wasteEl, wasteDesired);
+      for (let i = 0; i < 4; i++) {
+        placeCardsInOrder(foundationEls[i], foundationDesired[i]);
+      }
+      for (let col = 0; col < 7; col++) {
+        placeCardsInOrder(tableauEls[col], tableauDesired[col]);
+      }
+
+      // Then remove cards that are now hidden (buried waste/foundation/stock cards)
+      pruneUnlistedCards(wasteEl, new Set(wasteDesired));
+      for (let i = 0; i < 4; i++) {
+        pruneUnlistedCards(foundationEls[i], new Set(foundationDesired[i]));
+      }
+      for (let col = 0; col < 7; col++) {
+        pruneUnlistedCards(tableauEls[col], new Set(tableauDesired[col]));
+      }
+
+      // Ensure tableau row expands gracefully without unnecessary style writes
+      const minTableauH = `${Math.ceil(Math.max(colCardH * 2.4, maxColHeight + 12))}px`;
+      if (tableauEl.style.minHeight !== minTableauH) {
+        tableauEl.style.minHeight = minTableauH;
+      }
+
+      updateHUD();
+    };
+
+    const commitMove = (from: PileLocation, to: PileLocation): boolean => {
+      finishActiveFlips();
+      const startIdx =
+        from.zone === "tableau"
+          ? (from.cardIndex ?? state.tableau[from.index].length - 1)
+          : 0;
+      const prevTop =
+        from.zone === "tableau" && startIdx > 0
+          ? state.tableau[from.index][startIdx - 1]
+          : null;
+
+      const res = executeMove(state, from, to);
+      if (!res.moved) return false;
+
+      startTimer();
+      clearHintAndSelection();
+      saveGame();
+      render();
+
+      if (res.flipped && prevTop) {
+        animateInPlaceFlip(prevTop);
+      }
+
+      if (res.won) {
+        handleWin();
+      } else if (canAutoComplete(state)) {
+        setStatus("All cards revealed! Click Auto-Complete to finish.");
+      }
+      return true;
+    };
+
+    const handleStockAction = () => {
+      if (state.won) return;
+      stopAutoComplete();
+      clearHintAndSelection();
+      finishActiveFlips();
+
+      const stockRect = stockEl.getBoundingClientRect();
+      const prevWasteLen = state.waste.length;
+
+      const action = drawFromStock(state);
+      if (action === "none") return;
+      startTimer();
+
+      const drawnCards =
+        action === "draw" ? state.waste.slice(prevWasteLen) : [];
+
+      if (action === "recycle") {
+        setStatus("Waste recycled back to stock.", 1800);
+      }
+      saveGame();
+      render();
+
+      if (action === "draw" && drawnCards.length > 0) {
+        animateStockDraw(drawnCards, stockRect);
+      }
+    };
+
+    const startNewGame = (mode: DrawMode = state.drawMode) => {
+      finishActiveFlips();
+      stopTimer();
+      stopAutoComplete();
+      stopConfetti();
+      stats.drawMode = mode;
+      stats.played++;
+      saveStats();
+      state = createGame(undefined, mode);
+      elapsedSeconds = 0;
+      clearHintAndSelection();
+      winOverlay.classList.add("hidden");
+      setStatus(
+        mode === 3 ? "New Draw 3 game dealt." : "New game dealt.",
+        2000,
+      );
+      saveGame();
+      render();
+    };
+
+    const resetCurrentDeal = () => {
+      finishActiveFlips();
+      stopTimer();
+      stopAutoComplete();
+      stopConfetti();
+      state = restartGame(state);
+      elapsedSeconds = 0;
+      clearHintAndSelection();
+      winOverlay.classList.add("hidden");
+      setStatus("Deal reset to start.", 2000);
+      saveGame();
+      render();
+    };
+
+    const handleUndo = () => {
+      finishActiveFlips();
+      stopAutoComplete();
+      clearHintAndSelection();
+      if (!undoMove(state)) return;
+      if (state.won) {
+        winOverlay.classList.add("hidden");
+      } else if (state.started) {
+        startTimer();
+      }
+      saveGame();
+      render();
+      setStatus("Move undone.", 1400);
+    };
+
+    const handleHint = () => {
+      if (state.won) return;
+      selected = null;
+      const next = findHint(state);
+      hint = next;
+      if (next) {
+        setStatus(next.label);
+      } else {
+        setStatus("No more moves found. Try Undo or Reset!");
+      }
+      render();
+    };
+
+    const runAutoComplete = () => {
+      stopAutoComplete();
+      const step = () => {
+        const move = findAutoCompleteMove(state);
+        if (!move) {
+          autoTimerId = null;
+          return;
+        }
+        commitMove(move.from, move.to);
+        if (!state.won) {
+          autoTimerId = window.setTimeout(step, 85);
+        } else {
+          autoTimerId = null;
+        }
+      };
+      step();
+    };
+
+    // Hit-test drop targets using dragged card rect overlap
+    const findDropTarget = (
+      dragRect: DOMRect,
+      from: PileLocation,
+    ): PileLocation | null => {
+      const candidates: Array<{
+        loc: PileLocation;
+        el: HTMLElement;
+        area: number;
+      }> = [];
+
+      const overlapArea = (a: DOMRect, b: DOMRect) => {
+        const x = Math.max(
+          0,
+          Math.min(a.right, b.right) - Math.max(a.left, b.left),
+        );
+        const y = Math.max(
+          0,
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top),
+        );
+        return x * y;
+      };
+
+      // Check foundations first (single card moves)
+      for (let i = 0; i < 4; i++) {
+        const loc: PileLocation = { zone: "foundation", index: i };
+        if (!canMove(state, from, loc)) continue;
+        const rect = foundationEls[i].getBoundingClientRect();
+        const area = overlapArea(dragRect, rect);
+        if (area > 0) candidates.push({ loc, el: foundationEls[i], area });
+      }
+
+      // Check tableau columns (use column rect stretched to bottommost card)
+      for (let i = 0; i < 7; i++) {
+        const loc: PileLocation = { zone: "tableau", index: i };
+        if (!canMove(state, from, loc)) continue;
+        const colEl = tableauEls[i];
+        const colRect = colEl.getBoundingClientRect();
+        const lastCard = colEl.lastElementChild as HTMLElement | null;
+        const targetBottom = lastCard
+          ? Math.max(colRect.bottom, lastCard.getBoundingClientRect().bottom)
+          : colRect.bottom;
+        const expanded = new DOMRect(
+          colRect.left - 4,
+          colRect.top,
+          colRect.width + 8,
+          targetBottom - colRect.top + 16,
+        );
+        const area = overlapArea(dragRect, expanded);
+        if (area > 0) candidates.push({ loc, el: colEl, area });
+      }
+
+      if (candidates.length === 0) return null;
+      candidates.sort((a, b) => b.area - a.area);
+      return candidates[0].loc;
+    };
+
+    const setHoverHighlight = (loc: PileLocation | null) => {
+      foundationEls.forEach((f) => f.classList.remove("sol-target-hover"));
+      tableauEls.forEach((t) => t.classList.remove("sol-target-hover"));
+      if (!loc) return;
+      if (loc.zone === "foundation") {
+        foundationEls[loc.index].classList.add("sol-target-hover");
+      } else if (loc.zone === "tableau") {
+        tableauEls[loc.index].classList.add("sol-target-hover");
+      }
+    };
+
+    const onCardPointerDown = (
+      e: PointerEvent,
+      loc: PileLocation,
+      cardEl: HTMLElement,
+    ) => {
+      if (state.won) return;
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      const cards = getMovableCards(state, loc);
+      if (!cards || cards.length === 0) return;
+
+      e.stopPropagation();
+      const rect = cardEl.getBoundingClientRect();
+
+      // Identify all source card elements belonging to this run
+      const sourceEls: HTMLElement[] = [cardEl];
+      if (loc.zone === "tableau") {
+        const colEl = tableauEls[loc.index];
+        const allCards = Array.from(
+          colEl.querySelectorAll<HTMLElement>(".sol-card"),
+        );
+        const startIdx = loc.cardIndex ?? allCards.length - 1;
+        sourceEls.length = 0;
+        for (let i = startIdx; i < allCards.length; i++) {
+          sourceEls.push(allCards[i]);
+        }
+      }
+
+      drag = {
+        pointerId: e.pointerId,
+        from: loc,
+        cards,
+        startX: e.clientX,
+        startY: e.clientY,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top,
+        cardWidth: rect.width,
+        cardHeight: rect.height,
+        active: false,
+        stackEl: null,
+        hoverTarget: null,
+        sourceEls,
+      };
+
+      window.addEventListener("pointermove", onPointerMove, { passive: false });
+      window.addEventListener("pointerup", onPointerUp);
+      window.addEventListener("pointercancel", onPointerUp);
+    };
+
+    const activateDrag = (d: DragState) => {
+      d.active = true;
+      hint = null;
+      const { faceUpStep } = getTableMetrics();
+
+      const stackEl = document.createElement("div");
+      stackEl.className = "sol-drag-stack";
+      stackEl.style.width = `${d.cardWidth}px`;
+      stackEl.style.height = `${d.cardHeight + (d.cards.length - 1) * faceUpStep}px`;
+
+      d.cards.forEach((card, i) => {
+        const el = createStaticCardEl(card, {
+          topPx: i * faceUpStep,
+          zIndex: i + 1,
+          widthPx: d.cardWidth,
+        });
+        stackEl.appendChild(el);
+      });
+
+      dragLayer.appendChild(stackEl);
+      d.stackEl = stackEl;
+      d.sourceEls.forEach((el) => el.classList.add("sol-card--ghost"));
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      if (!drag.active && Math.hypot(dx, dy) < 6) return;
+
+      e.preventDefault();
+      if (!drag.active) activateDrag(drag);
+
+      const x = e.clientX - drag.offsetX;
+      const y = e.clientY - drag.offsetY;
+      if (drag.stackEl) {
+        drag.stackEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      }
+
+      const dragRect = new DOMRect(x, y, drag.cardWidth, drag.cardHeight);
+      const target = findDropTarget(dragRect, drag.from);
+      drag.hoverTarget = target;
+      setHoverHighlight(target);
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const d = drag;
+      drag = null;
+
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+
+      if (d.active) {
+        suppressNextClick = true;
+        window.setTimeout(() => {
+          suppressNextClick = false;
+        }, 60);
+
+        setHoverHighlight(null);
+        d.stackEl?.remove();
+        d.sourceEls.forEach((el) => el.classList.remove("sol-card--ghost"));
+
+        if (d.hoverTarget && canMove(state, d.from, d.hoverTarget)) {
+          commitMove(d.from, d.hoverTarget);
+        }
+        return;
+      }
+
+      // It was a tap/click (no drag movement)
+      const now = Date.now();
+      const key = locKey(d.from);
+      const isDoubleTap =
+        lastClickInfo !== null &&
+        lastClickInfo.key === key &&
+        now - lastClickInfo.time < 340;
+      lastClickInfo = { key, time: now };
+
+      // 1. If double-tapping a card, or tapping an already-selected card -> auto-move!
+      if (isDoubleTap || sameSelection(selected, d.from)) {
+        const dest = findBestDestination(state, d.from);
+        if (dest) {
+          commitMove(d.from, dest);
+        } else {
+          selected = null;
+          render();
+          setStatus("No valid move for that card.", 1500);
+        }
+        return;
+      }
+
+      // 2. If another card is selected and this card's pile is a valid destination -> move there!
+      if (selected) {
+        const dest: PileLocation | null =
+          d.from.zone === "tableau"
+            ? { zone: "tableau", index: d.from.index }
+            : d.from.zone === "foundation"
+              ? { zone: "foundation", index: d.from.index }
+              : null;
+        if (dest && canMove(state, selected, dest)) {
+          commitMove(selected, dest);
+          return;
+        }
+      }
+
+      // 3. Otherwise select this card/stack!
+      hint = null;
+      selected = d.from;
+      render();
+    };
+
+    // Clicking empty destination slots when a card is selected
+    foundationEls.forEach((slot, idx) => {
+      slot.addEventListener("click", () => {
+        if (suppressNextClick || !selected || state.won) return;
+        const dest: PileLocation = { zone: "foundation", index: idx };
+        if (canMove(state, selected, dest)) {
+          commitMove(selected, dest);
+        }
+      });
+    });
+
+    tableauEls.forEach((colEl, idx) => {
+      colEl.addEventListener("click", () => {
+        if (suppressNextClick || !selected || state.won) return;
+        const dest: PileLocation = { zone: "tableau", index: idx };
+        if (canMove(state, selected, dest)) {
+          commitMove(selected, dest);
+        }
+      });
+    });
+
+    // Click empty table background clears selection
+    tableEl.addEventListener("click", (e) => {
+      if (e.target === tableEl && selected) {
+        selected = null;
+        render();
+      }
+    });
+
+    // Stock interactions
+    stockEl.addEventListener("click", handleStockAction);
+    stockEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        handleStockAction();
+      }
+    });
+
+    // Toolbar buttons
+    btnNew.addEventListener("click", () => startNewGame(state.drawMode));
+    btnReset.addEventListener("click", resetCurrentDeal);
+    btnUndo.addEventListener("click", handleUndo);
+    btnHint.addEventListener("click", handleHint);
+    btnAuto.addEventListener("click", runAutoComplete);
+
+    btnDraw1.addEventListener("click", () => {
+      if (state.drawMode !== 1) startNewGame(1);
+    });
+    btnDraw3.addEventListener("click", () => {
+      if (state.drawMode !== 3) startNewGame(3);
+    });
+
+    btnWinNew.addEventListener("click", () => startNewGame(state.drawMode));
+    btnWinReplay.addEventListener("click", resetCurrentDeal);
+
+    // Keyboard shortcuts
+    window.addEventListener("keydown", (e) => {
+      if (root.offsetParent === null) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        handleUndo();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const key = e.key.toLowerCase();
+      if (key === "h") {
+        e.preventDefault();
+        handleHint();
+      } else if (key === "d" || (key === " " && target === document.body)) {
+        e.preventDefault();
+        handleStockAction();
+      } else if (key === "r") {
+        e.preventDefault();
+        resetCurrentDeal();
+      } else if (key === "n") {
+        e.preventDefault();
+        startNewGame(state.drawMode);
+      } else if (key === "escape" && (selected || hint)) {
+        clearHintAndSelection();
+        render();
+      }
+    });
+
+    // Recompute tableau heights on resize
+    let resizeRaf: number | null = null;
+    window.addEventListener("resize", () => {
+      if (resizeRaf !== null) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = null;
+        finishActiveFlips();
+        render();
+      });
+    });
+
+    // Initial render
+    render();
+    if (state.started && !state.won) {
+      startTimer();
+      setStatus("Resumed your game in progress.", 2400);
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      requestAnimationFrame(initSolitaire);
+    });
+  } else {
+    requestAnimationFrame(initSolitaire);
+  }
+</script>

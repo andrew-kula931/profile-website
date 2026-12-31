@@ -1,0 +1,784 @@
+---
+const baseUrl = "/profile-website";
+---
+
+<section
+  id="cribbage-root"
+  data-base-url={baseUrl}
+  class="flex flex-col gap-3 sm:gap-4"
+  aria-label="Cribbage Card Game"
+>
+  <!-- Scoreboard & Controls -->
+  <div
+    class="flex flex-col gap-2.5 rounded-xl border border-stone-300/80 bg-stone-50/90 p-3 shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-slate-900/85 sm:p-3.5"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-3 sm:gap-5 font-mono text-xs sm:text-sm">
+        <div class="flex items-center gap-2 rounded-lg border border-sky-400/35 bg-sky-500/10 px-2.5 py-1">
+          <span class="h-2 w-2 rounded-full bg-sky-500"></span>
+          <span class="text-[11px] uppercase tracking-wider text-stone-600 dark:text-slate-300">You</span>
+          <span id="cb-score-player" class="min-w-[3ch] font-bold tabular-nums text-stone-900 dark:text-white">0</span>
+          <span class="text-[10px] text-stone-400">/121</span>
+        </div>
+
+        <div class="flex items-center gap-2 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1">
+          <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+          <span class="text-[11px] uppercase tracking-wider text-stone-600 dark:text-slate-300">Bot</span>
+          <span id="cb-score-bot" class="min-w-[3ch] font-bold tabular-nums text-stone-900 dark:text-white">0</span>
+          <span class="text-[10px] text-stone-400">/121</span>
+        </div>
+
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">Round</span>
+          <span id="cb-round" class="font-bold tabular-nums text-stone-900 dark:text-white">1</span>
+        </div>
+
+        <div class="hidden sm:flex items-baseline gap-1.5 border-l border-stone-300/80 pl-4 dark:border-slate-700">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">W/L</span>
+          <span id="cb-record" class="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">0/0</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="cb-dealer-pill" class="cb-pill cb-pill--dealer">Bot's Crib</span>
+        <button type="button" id="cb-new" class="cb-btn cb-btn--primary">New Match</button>
+      </div>
+    </div>
+
+    <!-- Classic Pegboard Track -->
+    <div class="flex flex-col gap-1.5 rounded-lg border border-stone-300/70 bg-stone-200/60 px-3 py-2 dark:border-slate-700/80 dark:bg-slate-800/70">
+      <div class="flex items-center gap-2 text-[10px] font-mono">
+        <span class="w-8 font-bold text-sky-600 dark:text-sky-400">YOU</span>
+        <div class="relative h-2.5 flex-1 overflow-hidden rounded-full bg-stone-300 dark:bg-slate-900">
+          <div id="cb-track-player-back" class="absolute inset-y-0 left-0 rounded-full bg-sky-400/35 transition-[width] duration-300" style="width:0%"></div>
+          <div id="cb-track-player" class="absolute inset-y-0 left-0 rounded-full bg-sky-500 transition-[width] duration-300" style="width:0%"></div>
+        </div>
+        <span id="cb-track-player-num" class="w-7 text-right font-bold tabular-nums text-stone-700 dark:text-slate-200">0</span>
+      </div>
+      <div class="flex items-center gap-2 text-[10px] font-mono">
+        <span class="w-8 font-bold text-amber-600 dark:text-amber-400">BOT</span>
+        <div class="relative h-2.5 flex-1 overflow-hidden rounded-full bg-stone-300 dark:bg-slate-900">
+          <div id="cb-track-bot-back" class="absolute inset-y-0 left-0 rounded-full bg-amber-400/35 transition-[width] duration-300" style="width:0%"></div>
+          <div id="cb-track-bot" class="absolute inset-y-0 left-0 rounded-full bg-amber-500 transition-[width] duration-300" style="width:0%"></div>
+        </div>
+        <span id="cb-track-bot-num" class="w-7 text-right font-bold tabular-nums text-stone-700 dark:text-slate-200">0</span>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span id="cb-phase-pill" class="cb-pill cb-pill--phase">Discard 2 to Crib</span>
+      <span id="cb-status" role="status" aria-live="polite" class="font-medium text-stone-600 dark:text-slate-300">
+        Choose 2 cards from your hand to put in the Crib.
+      </span>
+    </div>
+  </div>
+
+  <!-- Felt Table -->
+  <div class="relative overflow-hidden rounded-2xl border border-stone-400/50 shadow-xl dark:border-slate-700/80">
+    <div class="cb-table select-none">
+      <!-- Bot Hand + Starter/Crib Row -->
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="flex flex-col gap-1.5">
+          <span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-300/90">
+            Bot Hand
+          </span>
+          <div id="cb-bot-hand" class="cb-hand-row cb-hand-row--small" aria-label="Bot hand"></div>
+        </div>
+
+        <div class="flex items-start gap-3">
+          <div class="flex flex-col items-center gap-1">
+            <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-200/85">
+              Starter
+            </span>
+            <div id="cb-starter" class="cb-card-slot"></div>
+          </div>
+
+          <div class="flex flex-col items-center gap-1">
+            <span id="cb-crib-label" class="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-300/85">
+              Crib (0)
+            </span>
+            <div id="cb-crib-slot" class="cb-card-slot"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Pegging Sequence OR Show Breakdown -->
+      <div id="cb-center-pegging" class="cb-center-box">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-200/90">
+            Pegging Sequence
+          </span>
+          <div class="flex items-center gap-2 rounded-full border border-amber-400/40 bg-slate-950/60 px-3 py-0.5 font-mono text-xs">
+            <span class="text-slate-300">Count</span>
+            <span id="cb-count" class="text-sm font-bold tabular-nums text-amber-300">0</span>
+            <span class="text-slate-400">/ 31</span>
+          </div>
+        </div>
+        <div id="cb-seq-row" class="cb-seq-row" aria-label="Played cards sequence"></div>
+      </div>
+
+      <!-- Show Breakdown Panel (visible during Show / Game Over) -->
+      <div id="cb-show-panel" class="cb-show-panel hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="cb-show-title" class="text-sm font-bold text-white">The Show</h3>
+          <button type="button" id="cb-next-hand" class="cb-btn cb-btn--primary">
+            Deal Next Round
+          </button>
+        </div>
+        <div id="cb-show-cards" class="grid grid-cols-1 gap-2 sm:grid-cols-3"></div>
+      </div>
+
+      <!-- Player Hand & Actions -->
+      <div class="cb-player-box">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-sky-200">
+            Your Hand
+          </span>
+          <div class="flex items-center gap-2">
+            <button type="button" id="cb-send-crib" class="cb-btn cb-btn--gold hidden" disabled>
+              Send 2 to Crib (0/2)
+            </button>
+          </div>
+        </div>
+        <div id="cb-player-hand" class="cb-hand-row cb-hand-row--player" aria-label="Your hand"></div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="cb-win-overlay" class="cb-win-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cb-win-title">
+      <div class="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-amber-300/60 bg-stone-50/95 p-6 text-center shadow-2xl backdrop-blur-md dark:border-amber-400/40 dark:bg-slate-900/95">
+        <h2 id="cb-win-title" class="text-2xl font-bold text-stone-900 dark:text-white">Match Over</h2>
+        <p id="cb-win-msg" class="text-xs text-stone-600 dark:text-slate-300"></p>
+        <div class="grid w-full grid-cols-2 gap-2 rounded-xl border border-stone-200 bg-stone-100/80 p-3 font-mono dark:border-slate-700 dark:bg-slate-800/80">
+          <div class="flex flex-col">
+            <span class="text-[10px] uppercase text-sky-600 dark:text-sky-400">You</span>
+            <span id="cb-win-p" class="text-xl font-bold text-stone-900 dark:text-white">0</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="text-[10px] uppercase text-amber-600 dark:text-amber-400">Bot</span>
+            <span id="cb-win-b" class="text-xl font-bold text-stone-900 dark:text-white">0</span>
+          </div>
+        </div>
+        <button type="button" id="cb-win-new" class="cb-btn cb-btn--primary w-full justify-center">
+          Play Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log & Rules -->
+  <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+    <details open class="group rounded-xl border border-stone-300/80 bg-stone-50/80 text-sm text-stone-700 dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-slate-300">
+      <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 font-medium text-stone-800 dark:text-slate-200">
+        <span>Pegging &amp; Show Log</span>
+        <svg class="h-4 w-4 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </summary>
+      <ul id="cb-log" class="max-h-40 space-y-1.5 overflow-y-auto border-t border-stone-200/80 px-4 py-2.5 font-mono text-[11px] dark:border-slate-800"></ul>
+    </details>
+
+    <details class="group rounded-xl border border-stone-300/80 bg-stone-50/80 text-sm text-stone-700 dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-slate-300">
+      <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 font-medium text-stone-800 dark:text-slate-200">
+        <span>Cribbage Rules</span>
+        <svg class="h-4 w-4 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </summary>
+      <div class="space-y-1.5 border-t border-stone-200/80 px-4 py-3 text-xs leading-relaxed dark:border-slate-800">
+        <ul class="list-disc space-y-1 pl-4">
+          <li><strong>Race to 121:</strong> First to peg 121 points wins immediately (even mid-pegging or during Pone's count!).</li>
+          <li><strong>Crib &amp; Cut:</strong> Discard 2 of your 6 cards to the Dealer's Crib. A Jack Starter grants Dealer <strong>+2 (His Heels)</strong>.</li>
+          <li><strong>Pegging (≤ 31):</strong> Hit 15 (<strong>+2</strong>), 31 (<strong>+2</strong>), Pairs/Trips/Quads (<strong>+2/+6/+12</strong>), Runs of 3+ in any order, or <strong>+1</strong> for Go / Last Card.</li>
+          <li><strong>The Show:</strong> Non-dealer counts first, then Dealer's hand, then Dealer's Crib (15s, Pairs, Runs, Flush, His Nobs).</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</section>
+
+<style>
+  .cb-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(120, 113, 108, 0.32);
+    background: rgba(245, 245, 244, 0.95);
+    padding: 0.36rem 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgb(41, 37, 36);
+    cursor: pointer;
+    transition: background-color 140ms ease, opacity 140ms ease;
+    white-space: nowrap;
+  }
+  .cb-btn:disabled { cursor: not-allowed; opacity: 0.42; }
+  .cb-btn--primary { border-color: rgb(29, 78, 216); background: rgb(37, 99, 235); color: #fff; }
+  .cb-btn--gold { border-color: rgb(217, 119, 6); background: linear-gradient(135deg, rgb(245, 158, 11), rgb(217, 119, 6)); color: #1c1917; font-weight: 700; }
+  :global(.dark) .cb-btn { border-color: rgba(71, 85, 105, 0.8); background: rgba(30, 41, 59, 0.9); color: rgb(226, 232, 240); }
+  :global(.dark) .cb-btn--primary { border-color: rgb(56, 189, 248); background: rgb(37, 99, 235); color: #fff; }
+
+  .cb-pill {
+    border-radius: 9999px;
+    padding: 0.18rem 0.6rem;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .cb-pill--dealer { background: rgba(245, 158, 11, 0.16); color: rgb(180, 83, 9); border: 1px solid rgba(245, 158, 11, 0.38); }
+  :global(.dark) .cb-pill--dealer { color: rgb(253, 224, 71); }
+  .cb-pill--phase { background: rgba(14, 165, 233, 0.15); color: rgb(3, 105, 161); border: 1px solid rgba(14, 165, 233, 0.35); }
+  :global(.dark) .cb-pill--phase { color: rgb(125, 211, 252); }
+
+  .cb-table {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.85rem;
+    background:
+      radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.08), transparent 60%),
+      linear-gradient(160deg, #4b2e22 0%, #382118 55%, #26150f 100%);
+    box-shadow: inset 0 0 0 2px rgba(212, 168, 67, 0.22), inset 0 2px 24px rgba(0, 0, 0, 0.48);
+  }
+  @media (min-width: 640px) { .cb-table { padding: 1.15rem; gap: 1rem; } }
+
+  .cb-hand-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    min-height: 78px;
+    align-items: center;
+  }
+  .cb-hand-row--small { min-height: 62px; gap: 0.28rem; }
+  .cb-hand-row--player { justify-content: center; min-height: 98px; }
+
+  .cb-card-slot {
+    position: relative;
+    width: clamp(46px, 11vw, 66px);
+    aspect-ratio: 5 / 7;
+    border-radius: 6px;
+    border: 1.5px dashed rgba(212, 168, 67, 0.42);
+    background: rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+  }
+
+  .cb-center-box,
+  .cb-show-panel,
+  .cb-player-box {
+    border-radius: 0.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(15, 23, 42, 0.36);
+    padding: 0.65rem 0.8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .cb-seq-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 72px;
+  }
+
+  :global(.cb-card) {
+    position: relative;
+    width: clamp(54px, 13vw, 76px);
+    aspect-ratio: 5 / 7;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fdfcfa;
+    border: 2px solid transparent;
+    padding: 0;
+    box-shadow: 0 3px 9px rgba(0, 0, 0, 0.38);
+    transition: transform 140ms ease, box-shadow 140ms ease, opacity 140ms ease, border-color 140ms ease;
+    flex-shrink: 0;
+  }
+  :global(.cb-card--mini) { width: clamp(40px, 9.5vw, 54px); border-radius: 5px; }
+  :global(.cb-card--playable) { cursor: pointer; }
+  :global(.cb-card--playable:hover) { transform: translateY(-4px); }
+  :global(.cb-card--selected) { border-color: #fbbf24 !important; transform: translateY(-8px) !important; box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.55), 0 10px 18px rgba(0, 0, 0, 0.45); }
+  :global(.cb-card--disabled) { opacity: 0.45; cursor: not-allowed; }
+  :global(.cb-card img),
+  :global(.cb-card-slot img) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  :global(.cb-card-tag) {
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 8px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 9999px;
+    pointer-events: none;
+  }
+  :global(.cb-card-tag--player) { background: #0ea5e9; color: #fff; }
+  :global(.cb-card-tag--bot) { background: #f59e0b; color: #1c1917; }
+
+  .cb-win-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(4px);
+  }
+
+  :global(.cb-btn.hidden),
+  :global(.cb-show-panel.hidden),
+  :global(.cb-win-overlay.hidden),
+  :global(.cb-card-slot img.hidden) {
+    display: none !important;
+  }
+</style>
+
+<script>
+  import { getAssetUrl, whenGameAssetsReady } from "../lib/asset_cache";
+  import {
+    type StdCard,
+    animateCardFlip,
+    reconcileChildren,
+    setClassFlag,
+    setText,
+    stdCardImage,
+    stdCardName,
+    syncIncrementalLog,
+  } from "../lib/card_utils";
+  import {
+    type CribbageState,
+    canPlayPeggingCard,
+    chooseBotPeggingCard,
+    createCribbageGame,
+    dealNextCribbageHand,
+    playPeggingCard,
+    submitPlayerDiscards,
+  } from "../lib/cribbage";
+
+  const STATS_KEY = "cribbage_stats_v1";
+
+  const initCribbage = async () => {
+    const root = document.getElementById("cribbage-root");
+    if (!root) return;
+    const baseUrl = root.dataset.baseUrl ?? "/profile-website";
+    await whenGameAssetsReady(baseUrl);
+    const cardSrc = (file: string) => getAssetUrl(`${baseUrl}/cards/${file}`);
+
+    const scorePlayerEl = document.getElementById("cb-score-player")!;
+    const scoreBotEl = document.getElementById("cb-score-bot")!;
+    const roundEl = document.getElementById("cb-round")!;
+    const recordEl = document.getElementById("cb-record")!;
+    const dealerPillEl = document.getElementById("cb-dealer-pill")!;
+    const phasePillEl = document.getElementById("cb-phase-pill")!;
+    const statusEl = document.getElementById("cb-status")!;
+    const trackPlayerEl = document.getElementById("cb-track-player")!;
+    const trackPlayerBackEl = document.getElementById("cb-track-player-back")!;
+    const trackPlayerNumEl = document.getElementById("cb-track-player-num")!;
+    const trackBotEl = document.getElementById("cb-track-bot")!;
+    const trackBotBackEl = document.getElementById("cb-track-bot-back")!;
+    const trackBotNumEl = document.getElementById("cb-track-bot-num")!;
+
+    const botHandEl = document.getElementById("cb-bot-hand")!;
+    const playerHandEl = document.getElementById("cb-player-hand")!;
+    const starterSlotEl = document.getElementById("cb-starter")!;
+    const cribSlotEl = document.getElementById("cb-crib-slot")!;
+    const cribLabelEl = document.getElementById("cb-crib-label")!;
+    const seqRowEl = document.getElementById("cb-seq-row")!;
+    const countEl = document.getElementById("cb-count")!;
+    const centerPeggingEl = document.getElementById("cb-center-pegging")!;
+    const showPanelEl = document.getElementById("cb-show-panel")!;
+    const showTitleEl = document.getElementById("cb-show-title")!;
+    const showCardsEl = document.getElementById("cb-show-cards")!;
+    const logEl = document.getElementById("cb-log")!;
+
+    const btnNew = document.getElementById("cb-new") as HTMLButtonElement;
+    const btnSendCrib = document.getElementById("cb-send-crib") as HTMLButtonElement;
+    const btnNextHand = document.getElementById("cb-next-hand") as HTMLButtonElement;
+    const winOverlay = document.getElementById("cb-win-overlay")!;
+    const winTitle = document.getElementById("cb-win-title")!;
+    const winMsg = document.getElementById("cb-win-msg")!;
+    const winP = document.getElementById("cb-win-p")!;
+    const winB = document.getElementById("cb-win-b")!;
+    const btnWinNew = document.getElementById("cb-win-new") as HTMLButtonElement;
+
+    const loadStats = (): { wins: number; losses: number } => {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        if (raw) {
+          const p = JSON.parse(raw) as { wins?: number; losses?: number };
+          return { wins: p.wins ?? 0, losses: p.losses ?? 0 };
+        }
+      } catch {}
+      return { wins: 0, losses: 0 };
+    };
+    const saveStats = () => {
+      try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch {}
+    };
+
+    const stats = loadStats();
+    let state: CribbageState = createCribbageGame("bot");
+    let discardSelection: string[] = [];
+    let botTimerId: number | null = null;
+    let recordedWinForMatch = false;
+
+    // Persistent keyed card elements
+    const cardEls = new Map<string, HTMLElement>();
+    const cardData = new Map<string, StdCard>();
+    const renderedLogIds = new Set<number>();
+
+    const makeSlotImg = (parent: HTMLElement): HTMLImageElement => {
+      const img = document.createElement("img");
+      img.className = "hidden";
+      img.draggable = false;
+      img.decoding = "sync";
+      parent.appendChild(img);
+      return img;
+    };
+    const starterImg = makeSlotImg(starterSlotEl);
+    const cribImg = makeSlotImg(cribSlotEl);
+
+    const getCardEl = (
+      key: string,
+      card: StdCard | null,
+      options: { interactive: boolean; mini?: boolean; ownerTag?: "player" | "bot" },
+    ): HTMLElement => {
+      let el = cardEls.get(key);
+      if (!el) {
+        el = document.createElement(options.interactive ? "button" : "div");
+        if (options.interactive) (el as HTMLButtonElement).type = "button";
+        el.className = options.mini ? "cb-card cb-card--mini" : "cb-card";
+
+        const img = document.createElement("img");
+        img.draggable = false;
+        img.decoding = "sync";
+        el.appendChild(img);
+
+        if (options.ownerTag) {
+          const tag = document.createElement("span");
+          tag.className = `cb-card-tag cb-card-tag--${options.ownerTag}`;
+          tag.textContent = options.ownerTag === "player" ? "You" : "Bot";
+          el.appendChild(tag);
+        }
+
+        if (options.interactive) {
+          el.addEventListener("click", () => {
+            const live = cardData.get(key);
+            if (live) onPlayerCardClick(live);
+          });
+        }
+        cardEls.set(key, el);
+      }
+
+      if (card) cardData.set(key, card);
+      const img = el.firstElementChild as HTMLImageElement;
+      const desiredSrc = card ? cardSrc(stdCardImage(card)) : cardSrc("back.png");
+      const desiredKey = card ? card.id : "BACK";
+      if (img.dataset.key !== desiredKey) {
+        img.dataset.key = desiredKey;
+        img.src = desiredSrc;
+        img.alt = card ? stdCardName(card) : "Face-down card";
+        if (card) animateCardFlip(el);
+      }
+      return el;
+    };
+
+    const clearTimer = () => {
+      if (botTimerId !== null) {
+        window.clearTimeout(botTimerId);
+        botTimerId = null;
+      }
+    };
+
+    const renderShowPanel = () => {
+      if (state.showResults.length === 0) {
+        showCardsEl.innerHTML = "";
+        return;
+      }
+      if (showCardsEl.dataset.handNum === String(state.handNumber) && showCardsEl.children.length > 0) {
+        return;
+      }
+      showCardsEl.dataset.handNum = String(state.handNumber);
+      showCardsEl.innerHTML = "";
+      for (const res of state.showResults) {
+        const card = document.createElement("div");
+        card.className = "rounded-lg border border-white/15 bg-slate-900/60 p-2.5 text-xs text-slate-200 flex flex-col gap-1.5";
+        const head = document.createElement("div");
+        head.className = "flex items-center justify-between font-bold";
+        const t = document.createElement("span");
+        t.textContent = res.label;
+        t.className = res.owner === "player" ? "text-sky-300" : "text-amber-300";
+        const pts = document.createElement("span");
+        pts.textContent = `+${res.total}`;
+        pts.className = "font-mono text-emerald-300";
+        head.append(t, pts);
+
+        const cardsText = document.createElement("div");
+        cardsText.className = "font-mono text-[11px] text-slate-300";
+        cardsText.textContent = `${res.cards.map(stdCardName).join(" ")} + [${stdCardName(res.starter)}]`;
+
+        const det = document.createElement("div");
+        det.className = "text-[11px] text-slate-400";
+        det.textContent = res.details.length > 0 ? res.details.join(" · ") : "Zero points (19-hand!)";
+
+        card.append(head, cardsText, det);
+        showCardsEl.appendChild(card);
+      }
+    };
+
+    const sync = (resetLog = false) => {
+      setText(scorePlayerEl, String(state.scores.player));
+      setText(scoreBotEl, String(state.scores.bot));
+      setText(roundEl, String(state.handNumber));
+      setText(recordEl, `${stats.wins}/${stats.losses}`);
+      setText(dealerPillEl, state.dealer === "player" ? "Your Crib" : "Bot's Crib");
+
+      trackPlayerEl.style.width = `${(state.scores.player / 121) * 100}%`;
+      trackPlayerBackEl.style.width = `${(state.prevScores.player / 121) * 100}%`;
+      setText(trackPlayerNumEl, String(state.scores.player));
+      trackBotEl.style.width = `${(state.scores.bot / 121) * 100}%`;
+      trackBotBackEl.style.width = `${(state.prevScores.bot / 121) * 100}%`;
+      setText(trackBotNumEl, String(state.scores.bot));
+
+      const phaseNames: Record<typeof state.phase, string> = {
+        discard: "Discard 2 to Crib",
+        pegging: state.turn === "player" ? "Pegging · Your Turn" : "Pegging · Bot Turn",
+        show: "The Show",
+        gameover: "Game Over",
+      };
+      setText(phasePillEl, phaseNames[state.phase]);
+
+      // Starter & Crib slots
+      if (state.phase !== "discard" && state.starter) {
+        if (starterImg.dataset.key !== state.starter.id) {
+          starterImg.dataset.key = state.starter.id;
+          starterImg.src = cardSrc(stdCardImage(state.starter));
+          starterImg.alt = `Starter: ${stdCardName(state.starter)}`;
+          setClassFlag(starterImg, "hidden", false);
+          animateCardFlip(starterSlotEl);
+        }
+      } else {
+        starterImg.dataset.key = "";
+        setClassFlag(starterImg, "hidden", true);
+      }
+
+      if (state.crib.length > 0) {
+        setText(cribLabelEl, `Crib (${state.crib.length})`);
+        if (cribImg.dataset.key !== "BACK") {
+          cribImg.dataset.key = "BACK";
+          cribImg.src = cardSrc("back.png");
+          cribImg.alt = "Crib pile";
+          setClassFlag(cribImg, "hidden", false);
+        }
+      } else {
+        setText(cribLabelEl, "Crib (0)");
+        cribImg.dataset.key = "";
+        setClassFlag(cribImg, "hidden", true);
+      }
+
+      // Bot hand (face-down during discard/pegging, face-up during show)
+      const botFaceUp = state.phase === "show" || state.phase === "gameover";
+      const botCardsSource = botFaceUp ? state.keptHands.bot : state.hands.bot;
+      const botDesired = botCardsSource.map((c, idx) =>
+        getCardEl(`b:${state.handNumber}:${botFaceUp ? c.id : idx}`, botFaceUp ? c : null, {
+          interactive: false,
+          mini: true,
+        }),
+      );
+      reconcileChildren(botHandEl, botDesired);
+
+      // Player hand
+      const playerCardsSource =
+        state.phase === "show" || state.phase === "gameover"
+          ? state.keptHands.player
+          : state.hands.player;
+      const playerDesired = playerCardsSource.map((c) => {
+        const el = getCardEl(`p:${c.id}`, c, { interactive: true });
+        const canAct =
+          state.phase === "discard" ||
+          (state.phase === "pegging" && state.turn === "player" && canPlayPeggingCard(state, c));
+        setClassFlag(el, "cb-card--playable", canAct);
+        setClassFlag(
+          el,
+          "cb-card--disabled",
+          state.phase === "pegging" && state.turn === "player" && !canPlayPeggingCard(state, c),
+        );
+        setClassFlag(
+          el,
+          "cb-card--selected",
+          state.phase === "discard" && discardSelection.includes(c.id),
+        );
+        return el;
+      });
+      reconcileChildren(playerHandEl, playerDesired);
+
+      // Send 2 to Crib button
+      const showCribBtn = state.phase === "discard";
+      setClassFlag(btnSendCrib, "hidden", !showCribBtn);
+      setText(btnSendCrib, `Send 2 to Crib (${discardSelection.length}/2)`);
+      btnSendCrib.disabled = discardSelection.length !== 2;
+
+      // Pegging sequence row
+      setText(countEl, String(state.runningCount));
+      const seqDesired = state.sequence.map((entry) => {
+        const el = getCardEl(`seq:${state.handNumber}:${entry.card.id}`, entry.card, {
+          interactive: false,
+          mini: true,
+          ownerTag: entry.owner,
+        });
+        return el;
+      });
+      reconcileChildren(seqRowEl, seqDesired);
+
+      // Show vs Pegging center visibility
+      const isShowOrEnd = state.phase === "show" || (state.phase === "gameover" && state.showResults.length > 0);
+      setClassFlag(showPanelEl, "hidden", !isShowOrEnd);
+      setClassFlag(centerPeggingEl, "hidden", isShowOrEnd);
+      if (isShowOrEnd) {
+        setText(showTitleEl, `Round #${state.handNumber} Show · Starter ${stdCardName(state.starter!)}`);
+        renderShowPanel();
+        setClassFlag(btnNextHand, "hidden", state.winner !== null);
+      }
+
+      // Game over check
+      if (state.winner && !recordedWinForMatch) {
+        recordedWinForMatch = true;
+        if (state.winner === "player") stats.wins++;
+        else stats.losses++;
+        saveStats();
+        setText(recordEl, `${stats.wins}/${stats.losses}`);
+        setText(winTitle, state.winner === "player" ? "You Won!" : "Bot Won");
+        setText(winMsg, state.winReason);
+        setText(winP, String(state.scores.player));
+        setText(winB, String(state.scores.bot));
+        setClassFlag(winOverlay, "hidden", false);
+      } else if (!state.winner) {
+        setClassFlag(winOverlay, "hidden", true);
+      }
+
+      syncIncrementalLog(
+        logEl,
+        state.log.map((e) => ({ id: e.id, message: e.message, tone: e.tone, badge: e.badge })),
+        renderedLogIds,
+        resetLog,
+      );
+    };
+
+    const scheduleBotIfNeeded = () => {
+      clearTimer();
+      if (state.winner || state.phase !== "pegging" || state.turn !== "bot") return;
+      setText(statusEl, "Bot is thinking...");
+      botTimerId = window.setTimeout(() => {
+        if (state.winner || state.phase !== "pegging" || state.turn !== "bot") return;
+        const cardId = chooseBotPeggingCard(state);
+        if (!cardId) return;
+        const res = playPeggingCard(state, "bot", cardId);
+        if (res.ok) {
+          setText(
+            statusEl,
+            res.scored > 0
+              ? `Bot scored +${res.scored} (${res.reasons.join(", ")})!`
+              : `Bot played (count: ${state.runningCount}).`,
+          );
+        }
+        sync();
+        if (state.phase === "pegging" && state.turn === "bot") {
+          scheduleBotIfNeeded();
+        } else if (state.phase === "pegging" && state.turn === "player") {
+          setText(statusEl, `Your turn — play a card ≤ ${31 - state.runningCount}.`);
+        } else if (state.phase === "show") {
+          setText(statusEl, "Pegging complete! Review The Show and deal next round.");
+        }
+      }, 480);
+    };
+
+    const onPlayerCardClick = (card: StdCard) => {
+      if (state.winner) return;
+      if (state.phase === "discard") {
+        const idx = discardSelection.indexOf(card.id);
+        if (idx >= 0) {
+          discardSelection.splice(idx, 1);
+        } else {
+          if (discardSelection.length >= 2) discardSelection.shift();
+          discardSelection.push(card.id);
+        }
+        sync();
+        return;
+      }
+
+      if (state.phase === "pegging" && state.turn === "player") {
+        if (!canPlayPeggingCard(state, card)) return;
+        const res = playPeggingCard(state, "player", card.id);
+        if (!res.ok) return;
+        if (res.scored > 0) {
+          setText(statusEl, `You scored +${res.scored} (${res.reasons.join(", ")})!`);
+        } else {
+          setText(statusEl, `Count is ${state.runningCount}.`);
+        }
+        sync();
+        if (state.phase === "pegging" && state.turn === "bot") {
+          scheduleBotIfNeeded();
+        } else if (state.phase === "show") {
+          setText(statusEl, "Pegging complete! Review The Show and deal next round.");
+        }
+      }
+    };
+
+    btnSendCrib.addEventListener("click", () => {
+      if (state.phase !== "discard" || discardSelection.length !== 2) return;
+      const ok = submitPlayerDiscards(state, [discardSelection[0], discardSelection[1]]);
+      if (!ok) return;
+      discardSelection = [];
+      setText(
+        statusEl,
+        state.turn === "player" ? "Your lead for pegging!" : "Bot leads pegging...",
+      );
+      sync();
+      scheduleBotIfNeeded();
+    });
+
+    btnNextHand.addEventListener("click", () => {
+      clearTimer();
+      discardSelection = [];
+      dealNextCribbageHand(state);
+      setText(statusEl, "Choose 2 cards from your hand to put in the Crib.");
+      sync();
+    });
+
+    const startFreshMatch = () => {
+      clearTimer();
+      discardSelection = [];
+      recordedWinForMatch = false;
+      state = createCribbageGame(state.dealer === "bot" ? "player" : "bot");
+      setText(statusEl, "New Cribbage match! Pick 2 cards for the Crib.");
+      sync(true);
+    };
+
+    btnNew.addEventListener("click", startFreshMatch);
+    btnWinNew.addEventListener("click", startFreshMatch);
+
+    sync(true);
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => requestAnimationFrame(initCribbage));
+  } else {
+    requestAnimationFrame(initCribbage);
+  }
+</script>

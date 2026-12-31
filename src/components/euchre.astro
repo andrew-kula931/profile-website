@@ -1,0 +1,861 @@
+---
+const baseUrl = "/profile-website";
+---
+
+<section
+  id="euchre-root"
+  data-base-url={baseUrl}
+  class="flex flex-col gap-3 sm:gap-4"
+  aria-label="Euchre Card Game"
+>
+  <!-- Scoreboard & Controls -->
+  <div
+    class="flex flex-col gap-2.5 rounded-xl border border-stone-300/80 bg-stone-50/90 p-3 shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-slate-900/85 sm:p-3.5"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-3 sm:gap-5 font-mono text-xs sm:text-sm">
+        <div class="flex items-center gap-2 rounded-lg border border-sky-400/35 bg-sky-500/10 px-2.5 py-1">
+          <span class="h-2 w-2 rounded-full bg-sky-500"></span>
+          <span class="text-[11px] uppercase tracking-wider text-stone-600 dark:text-slate-300">You &amp; North</span>
+          <span id="eu-score-us" class="min-w-[2ch] font-bold tabular-nums text-stone-900 dark:text-white">0</span>
+          <span class="text-[10px] text-stone-400">/10</span>
+        </div>
+
+        <div class="flex items-center gap-2 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1">
+          <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+          <span class="text-[11px] uppercase tracking-wider text-stone-600 dark:text-slate-300">West &amp; East</span>
+          <span id="eu-score-them" class="min-w-[2ch] font-bold tabular-nums text-stone-900 dark:text-white">0</span>
+          <span class="text-[10px] text-stone-400">/10</span>
+        </div>
+
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">Tricks</span>
+          <span id="eu-tricks" class="font-bold tabular-nums text-stone-900 dark:text-white">0–0</span>
+        </div>
+
+        <div class="hidden sm:flex items-baseline gap-1.5 border-l border-stone-300/80 pl-4 dark:border-slate-700">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">W/L</span>
+          <span id="eu-record" class="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">0/0</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="eu-trump-pill" class="eu-pill eu-pill--trump">Trump: TBD</span>
+        <button type="button" id="eu-new" class="eu-btn eu-btn--primary">New Match</button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span id="eu-phase-pill" class="eu-pill eu-pill--phase">Bidding</span>
+      <span id="eu-status" role="status" aria-live="polite" class="font-medium text-stone-600 dark:text-slate-300">
+        Order up the kitty card or pass.
+      </span>
+    </div>
+  </div>
+
+  <!-- Felt Table -->
+  <div class="relative overflow-hidden rounded-2xl border border-stone-400/50 shadow-xl dark:border-slate-700/80">
+    <div class="eu-table select-none">
+      <!-- Bot Seat Status Strip -->
+      <div class="grid grid-cols-3 gap-2 text-center font-mono text-[11px]">
+        <div id="eu-seat-1" class="eu-bot-badge">
+          <span class="font-bold text-amber-300">West <span id="eu-role-1" class="text-[9px] text-slate-300"></span></span>
+          <span id="eu-cards-1" class="text-slate-300">5 cards</span>
+        </div>
+        <div id="eu-seat-2" class="eu-bot-badge eu-bot-badge--ally">
+          <span class="font-bold text-sky-300">North <span id="eu-role-2" class="text-[9px] text-slate-300"></span></span>
+          <span id="eu-cards-2" class="text-slate-300">5 cards</span>
+        </div>
+        <div id="eu-seat-3" class="eu-bot-badge">
+          <span class="font-bold text-amber-300">East <span id="eu-role-3" class="text-[9px] text-slate-300"></span></span>
+          <span id="eu-cards-3" class="text-slate-300">5 cards</span>
+        </div>
+      </div>
+
+      <!-- Center Arena: Kitty Upcard + Trick Compass + Bidding Controls -->
+      <div class="eu-center-grid">
+        <!-- Kitty Slot -->
+        <div class="flex flex-col items-center gap-1">
+          <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-200/90">Kitty</span>
+          <div id="eu-upcard-slot" class="eu-card-slot"></div>
+        </div>
+
+        <!-- 4-way Trick Compass -->
+        <div class="eu-trick-arena">
+          <div class="eu-trick-pos eu-trick-pos--north">
+            <span class="eu-trick-who text-sky-300">North</span>
+            <div id="eu-trick-2" class="eu-card-slot"></div>
+          </div>
+          <div class="eu-trick-pos eu-trick-pos--west">
+            <span class="eu-trick-who">West</span>
+            <div id="eu-trick-1" class="eu-card-slot"></div>
+          </div>
+          <div class="eu-trick-center">
+            <span id="eu-trick-num" class="font-mono text-[11px] font-bold text-slate-200">Bid</span>
+          </div>
+          <div class="eu-trick-pos eu-trick-pos--east">
+            <span class="eu-trick-who">East</span>
+            <div id="eu-trick-3" class="eu-card-slot"></div>
+          </div>
+          <div class="eu-trick-pos eu-trick-pos--south">
+            <div id="eu-trick-0" class="eu-card-slot"></div>
+            <span class="eu-trick-who text-sky-300">You</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bidding / Hand Over Controls -->
+      <div id="eu-bid-bar" class="eu-bid-bar hidden">
+        <!-- Round 1 Bid -->
+        <div id="eu-bid1-controls" class="flex flex-wrap items-center justify-center gap-2 hidden">
+          <button type="button" id="eu-order-btn" class="eu-btn eu-btn--primary">Order Up</button>
+          <button type="button" id="eu-order-alone-btn" class="eu-btn eu-btn--gold">Order Up Alone</button>
+          <button type="button" id="eu-pass1-btn" class="eu-btn">Pass</button>
+        </div>
+
+        <!-- Round 2 Bid -->
+        <div id="eu-bid2-controls" class="flex flex-wrap items-center justify-center gap-2 hidden">
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 cursor-pointer">
+            <input type="checkbox" id="eu-alone-chk" class="accent-amber-400" />
+            <span>Go Alone</span>
+          </label>
+          <div id="eu-suit-btns" class="flex flex-wrap gap-1.5">
+            <button type="button" data-eu-suit="S" class="eu-btn">♠ Spades</button>
+            <button type="button" data-eu-suit="H" class="eu-btn">♥ Hearts</button>
+            <button type="button" data-eu-suit="D" class="eu-btn">♦ Diamonds</button>
+            <button type="button" data-eu-suit="C" class="eu-btn">♣ Clubs</button>
+          </div>
+          <button type="button" id="eu-pass2-btn" class="eu-btn">Pass</button>
+        </div>
+
+        <!-- Hand Complete -->
+        <div id="eu-hand-over-bar" class="flex flex-wrap items-center justify-center gap-3 hidden">
+          <span id="eu-hand-summary" class="text-xs font-semibold text-white"></span>
+          <button type="button" id="eu-next-hand-btn" class="eu-btn eu-btn--primary">Deal Next Hand</button>
+        </div>
+      </div>
+
+      <!-- Player Hand -->
+      <div class="eu-player-box">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-sky-200">
+            Your Hand <span id="eu-role-0" class="text-amber-300"></span>
+          </span>
+          <span id="eu-bower-tip" class="font-mono text-[10px] text-emerald-300/90"></span>
+        </div>
+        <div id="eu-player-hand" class="eu-hand-row" aria-label="Your Euchre hand"></div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="eu-win-overlay" class="eu-win-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="eu-win-title">
+      <div class="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-amber-300/60 bg-stone-50/95 p-6 text-center shadow-2xl backdrop-blur-md dark:border-amber-400/40 dark:bg-slate-900/95">
+        <h2 id="eu-win-title" class="text-2xl font-bold text-stone-900 dark:text-white">Match Over</h2>
+        <p id="eu-win-msg" class="text-xs text-stone-600 dark:text-slate-300"></p>
+        <div class="grid w-full grid-cols-2 gap-2 rounded-xl border border-stone-200 bg-stone-100/80 p-3 font-mono dark:border-slate-700 dark:bg-slate-800/80">
+          <div class="flex flex-col">
+            <span class="text-[10px] uppercase text-sky-600 dark:text-sky-400">You &amp; North</span>
+            <span id="eu-win-us" class="text-xl font-bold text-stone-900 dark:text-white">0</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="text-[10px] uppercase text-amber-600 dark:text-amber-400">West &amp; East</span>
+            <span id="eu-win-them" class="text-xl font-bold text-stone-900 dark:text-white">0</span>
+          </div>
+        </div>
+        <button type="button" id="eu-win-new" class="eu-btn eu-btn--primary w-full justify-center">
+          Play Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log & Rules -->
+  <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+    <details open class="group rounded-xl border border-stone-300/80 bg-stone-50/80 text-sm text-stone-700 dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-slate-300">
+      <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 font-medium text-stone-800 dark:text-slate-200">
+        <span>Hand Log</span>
+        <svg class="h-4 w-4 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </summary>
+      <ul id="eu-log" class="max-h-40 space-y-1.5 overflow-y-auto border-t border-stone-200/80 px-4 py-2.5 font-mono text-[11px] dark:border-slate-800"></ul>
+    </details>
+
+    <details class="group rounded-xl border border-stone-300/80 bg-stone-50/80 text-sm text-stone-700 dark:border-slate-700/80 dark:bg-slate-900/70 dark:text-slate-300">
+      <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 font-medium text-stone-800 dark:text-slate-200">
+        <span>Euchre Rules</span>
+        <svg class="h-4 w-4 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </summary>
+      <div class="space-y-1.5 border-t border-stone-200/80 px-4 py-3 text-xs leading-relaxed dark:border-slate-800">
+        <ul class="list-disc space-y-1 pl-4">
+          <li><strong>24-Card Deck:</strong> 9 through Ace in all 4 suits. You &amp; North vs West &amp; East to <strong>10 points</strong>.</li>
+          <li><strong>Bowers:</strong> Highest trump is the <strong>Right Bower</strong> (Jack of trump); 2nd highest is the <strong>Left Bower</strong> (Jack of the same color, which counts as trump!).</li>
+          <li><strong>Bidding:</strong> Round 1 orders up the Kitty card (Dealer picks up &amp; discards 1). Round 2 names another suit (<strong>Stick the Dealer</strong> applies).</li>
+          <li><strong>Scoring:</strong> Makers 3–4 tricks = <strong>+1</strong>; March (5/5) = <strong>+2</strong> (or <strong>+4 Alone</strong>); Euchred defenders (3+) = <strong>+2</strong>.</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</section>
+
+<style>
+  .eu-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(120, 113, 108, 0.32);
+    background: rgba(245, 245, 244, 0.95);
+    padding: 0.36rem 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgb(41, 37, 36);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .eu-btn:disabled { cursor: not-allowed; opacity: 0.4; }
+  .eu-btn--primary { border-color: rgb(29, 78, 216); background: rgb(37, 99, 235); color: #fff; }
+  .eu-btn--gold { border-color: rgb(217, 119, 6); background: linear-gradient(135deg, rgb(245, 158, 11), rgb(217, 119, 6)); color: #1c1917; font-weight: 700; }
+  :global(.dark) .eu-btn { border-color: rgba(71, 85, 105, 0.8); background: rgba(30, 41, 59, 0.9); color: rgb(226, 232, 240); }
+  :global(.dark) .eu-btn--primary { border-color: rgb(56, 189, 248); background: rgb(37, 99, 235); color: #fff; }
+
+  .eu-pill {
+    border-radius: 9999px;
+    padding: 0.18rem 0.6rem;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .eu-pill--trump { background: rgba(245, 158, 11, 0.16); color: rgb(180, 83, 9); border: 1px solid rgba(245, 158, 11, 0.38); }
+  :global(.dark) .eu-pill--trump { color: rgb(253, 224, 71); }
+  .eu-pill--phase { background: rgba(14, 165, 233, 0.15); color: rgb(3, 105, 161); border: 1px solid rgba(14, 165, 233, 0.35); }
+  :global(.dark) .eu-pill--phase { color: rgb(125, 211, 252); }
+
+  .eu-table {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding: 0.85rem;
+    background:
+      radial-gradient(ellipse at 50% 45%, rgba(56, 189, 248, 0.1), transparent 55%),
+      linear-gradient(165deg, #1b3652 0%, #14283f 55%, #0d1b2c 100%);
+    box-shadow: inset 0 0 0 2px rgba(56, 189, 248, 0.18), inset 0 2px 24px rgba(0, 0, 0, 0.45);
+  }
+  @media (min-width: 640px) { .eu-table { padding: 1.15rem; gap: 0.95rem; } }
+
+  .eu-bot-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-radius: 0.6rem;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(15, 23, 42, 0.46);
+    padding: 0.35rem 0.45rem;
+    transition: border-color 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
+  }
+  .eu-bot-badge--ally { border-color: rgba(56, 189, 248, 0.25); }
+  :global(.eu-bot-badge--turn) { border-color: #fbbf24; box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+  :global(.eu-bot-badge--out) { opacity: 0.45; }
+
+  .eu-center-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .eu-trick-arena {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: auto auto auto;
+    align-items: center;
+    justify-items: center;
+    gap: 0.35rem;
+  }
+  .eu-trick-pos { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
+  .eu-trick-pos--north { grid-column: 2; grid-row: 1; }
+  .eu-trick-pos--west { grid-column: 1; grid-row: 2; justify-self: end; }
+  .eu-trick-center { grid-column: 2; grid-row: 2; padding: 0.2rem 0.45rem; }
+  .eu-trick-pos--east { grid-column: 3; grid-row: 2; justify-self: start; }
+  .eu-trick-pos--south { grid-column: 2; grid-row: 3; }
+
+  .eu-trick-who {
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(226, 232, 240, 0.85);
+  }
+
+  .eu-card-slot {
+    position: relative;
+    width: clamp(50px, 12vw, 72px);
+    aspect-ratio: 5 / 7;
+    border-radius: 6px;
+    border: 1.5px dashed rgba(255, 255, 255, 0.24);
+    background: rgba(15, 23, 42, 0.35);
+    overflow: hidden;
+  }
+  :global(.eu-card-slot--winner) { box-shadow: 0 0 0 2.5px #34d399, 0 0 16px rgba(52, 211, 153, 0.7); border-style: solid; border-color: #34d399; }
+
+  .eu-bid-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    background: rgba(15, 23, 42, 0.6);
+    padding: 0.55rem 0.85rem;
+  }
+
+  .eu-player-box {
+    border-radius: 0.85rem;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    background: rgba(15, 23, 42, 0.44);
+    padding: 0.65rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .eu-hand-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 92px;
+  }
+
+  :global(.eu-card) {
+    position: relative;
+    width: clamp(56px, 13.5vw, 82px);
+    aspect-ratio: 5 / 7;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fdfcfa;
+    border: 2px solid transparent;
+    padding: 0;
+    box-shadow: 0 3px 9px rgba(0, 0, 0, 0.38);
+    transition: transform 130ms ease, opacity 130ms ease, border-color 130ms ease;
+    flex-shrink: 0;
+  }
+  :global(.eu-card--playable) { cursor: pointer; }
+  :global(.eu-card--playable:hover) { transform: translateY(-5px); border-color: #38bdf8; }
+  :global(.eu-card--trump) { box-shadow: 0 0 0 1.5px #fbbf24, 0 4px 10px rgba(0, 0, 0, 0.4); }
+  :global(.eu-card--disabled) { opacity: 0.42; cursor: not-allowed; }
+  :global(.eu-card img),
+  :global(.eu-card-slot img) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .eu-win-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(4px);
+  }
+
+  :global(.eu-btn.hidden),
+  :global(.eu-bid-bar.hidden),
+  :global(#eu-bid1-controls.hidden),
+  :global(#eu-bid2-controls.hidden),
+  :global(#eu-hand-over-bar.hidden),
+  :global(.eu-win-overlay.hidden),
+  :global(.eu-card-slot img.hidden) {
+    display: none !important;
+  }
+</style>
+
+<script>
+  import { getAssetUrl, whenGameAssetsReady } from "../lib/asset_cache";
+  import {
+    type StdCard,
+    type Suit,
+    SUIT_NAMES,
+    SUIT_SYMBOLS,
+    animateCardFlip,
+    reconcileChildren,
+    setClassFlag,
+    setText,
+    stdCardImage,
+    stdCardName,
+    syncIncrementalLog,
+  } from "../lib/card_utils";
+  import {
+    type EuchreState,
+    callTrumpRound2,
+    chooseBotBid1,
+    chooseBotBid2,
+    chooseBotEuchrePlay,
+    createEuchreGame,
+    dealNextEuchreHand,
+    effectiveSuit,
+    getAllowedRound2Suits,
+    getPlayableEuchreCardIds,
+    orderUpTrump,
+    partnerSuit,
+    passBid,
+    playEuchreCard,
+    resolveEuchreTrick,
+    submitDealerDiscard,
+  } from "../lib/euchre";
+
+  const STATS_KEY = "euchre_stats_v1";
+
+  const initEuchre = async () => {
+    const root = document.getElementById("euchre-root");
+    if (!root) return;
+    const baseUrl = root.dataset.baseUrl ?? "/profile-website";
+    await whenGameAssetsReady(baseUrl);
+    const cardSrc = (file: string) => getAssetUrl(`${baseUrl}/cards/${file}`);
+
+    const scoreUsEl = document.getElementById("eu-score-us")!;
+    const scoreThemEl = document.getElementById("eu-score-them")!;
+    const tricksEl = document.getElementById("eu-tricks")!;
+    const recordEl = document.getElementById("eu-record")!;
+    const trumpPillEl = document.getElementById("eu-trump-pill")!;
+    const phasePillEl = document.getElementById("eu-phase-pill")!;
+    const statusEl = document.getElementById("eu-status")!;
+    const trickNumEl = document.getElementById("eu-trick-num")!;
+    const bowerTipEl = document.getElementById("eu-bower-tip")!;
+    const playerHandEl = document.getElementById("eu-player-hand")!;
+    const logEl = document.getElementById("eu-log")!;
+
+    const upcardSlot = document.getElementById("eu-upcard-slot")!;
+    const upcardImg = document.createElement("img");
+    upcardImg.className = "hidden";
+    upcardImg.draggable = false;
+    upcardImg.decoding = "sync";
+    upcardSlot.appendChild(upcardImg);
+
+    const trickSlots = [0, 1, 2, 3].map((i) => document.getElementById(`eu-trick-${i}`)!);
+    const trickImgs = trickSlots.map((slot) => {
+      const img = document.createElement("img");
+      img.className = "hidden";
+      img.draggable = false;
+      img.decoding = "sync";
+      slot.appendChild(img);
+      return img;
+    });
+
+    const roleEls = [0, 1, 2, 3].map((i) => document.getElementById(`eu-role-${i}`)!);
+    const seatBadgeEls = [1, 2, 3].map((i) => document.getElementById(`eu-seat-${i}`)!);
+    const cardCountEls = [1, 2, 3].map((i) => document.getElementById(`eu-cards-${i}`)!);
+
+    const bidBar = document.getElementById("eu-bid-bar")!;
+    const bid1Box = document.getElementById("eu-bid1-controls")!;
+    const bid2Box = document.getElementById("eu-bid2-controls")!;
+    const handOverBox = document.getElementById("eu-hand-over-bar")!;
+    const handSummaryEl = document.getElementById("eu-hand-summary")!;
+
+    const btnNew = document.getElementById("eu-new") as HTMLButtonElement;
+    const btnOrder = document.getElementById("eu-order-btn") as HTMLButtonElement;
+    const btnOrderAlone = document.getElementById("eu-order-alone-btn") as HTMLButtonElement;
+    const btnPass1 = document.getElementById("eu-pass1-btn") as HTMLButtonElement;
+    const chkAlone = document.getElementById("eu-alone-chk") as HTMLInputElement;
+    const suitBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-eu-suit]"));
+    const btnPass2 = document.getElementById("eu-pass2-btn") as HTMLButtonElement;
+    const btnNextHand = document.getElementById("eu-next-hand-btn") as HTMLButtonElement;
+
+    const winOverlay = document.getElementById("eu-win-overlay")!;
+    const winTitle = document.getElementById("eu-win-title")!;
+    const winMsg = document.getElementById("eu-win-msg")!;
+    const winUs = document.getElementById("eu-win-us")!;
+    const winThem = document.getElementById("eu-win-them")!;
+    const btnWinNew = document.getElementById("eu-win-new") as HTMLButtonElement;
+
+    const loadStats = (): { wins: number; losses: number } => {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        if (raw) {
+          const p = JSON.parse(raw) as { wins?: number; losses?: number };
+          return { wins: p.wins ?? 0, losses: p.losses ?? 0 };
+        }
+      } catch {}
+      return { wins: 0, losses: 0 };
+    };
+    const saveStats = () => {
+      try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch {}
+    };
+
+    const stats = loadStats();
+    let state: EuchreState = createEuchreGame();
+    let botTimerId: number | null = null;
+    let recordedWin = false;
+
+    const handCardEls = new Map<string, HTMLElement>();
+    const handCardData = new Map<string, StdCard>();
+    const renderedLogIds = new Set<number>();
+
+    const clearTimer = () => {
+      if (botTimerId !== null) {
+        window.clearTimeout(botTimerId);
+        botTimerId = null;
+      }
+    };
+
+    const getPlayerCardEl = (card: StdCard): HTMLElement => {
+      let el = handCardEls.get(card.id);
+      if (!el) {
+        el = document.createElement("button");
+        (el as HTMLButtonElement).type = "button";
+        el.className = "eu-card";
+        const img = document.createElement("img");
+        img.src = cardSrc(stdCardImage(card));
+        img.alt = stdCardName(card);
+        img.draggable = false;
+        img.decoding = "sync";
+        el.appendChild(img);
+        el.addEventListener("click", () => {
+          const live = handCardData.get(card.id);
+          if (live) onPlayerCardClick(live);
+        });
+        handCardEls.set(card.id, el);
+      }
+      handCardData.set(card.id, card);
+      return el;
+    };
+
+    const sync = (resetLog = false) => {
+      setText(scoreUsEl, String(state.scores.us));
+      setText(scoreThemEl, String(state.scores.them));
+      setText(tricksEl, `${state.tricks.us}–${state.tricks.them}`);
+      setText(recordEl, `${stats.wins}/${stats.losses}`);
+
+      setText(
+        trumpPillEl,
+        state.trump
+          ? `Trump: ${SUIT_SYMBOLS[state.trump]} ${SUIT_NAMES[state.trump]}${state.goingAlone ? " (Alone)" : ""}`
+          : "Trump: TBD",
+      );
+      setText(
+        bowerTipEl,
+        state.trump
+          ? `Right Bower: J${SUIT_SYMBOLS[state.trump]} · Left Bower: J${SUIT_SYMBOLS[partnerSuit(state.trump)]}`
+          : "",
+      );
+
+      // Role tags & seat highlights
+      for (let i = 0; i < 4; i++) {
+        const tags: string[] = [];
+        if (i === state.dealerIdx) tags.push("D");
+        if (i === state.makerIdx) tags.push("Maker");
+        if (i === state.sittingOutIdx) tags.push("Out");
+        setText(roleEls[i], tags.length > 0 ? `(${tags.join("/")})` : "");
+      }
+      for (let i = 0; i < 3; i++) {
+        const sIdx = i + 1;
+        const n = state.seats[sIdx].hand.length;
+        setText(cardCountEls[i], `${n} card${n === 1 ? "" : "s"}`);
+        setClassFlag(
+          seatBadgeEls[i],
+          "eu-bot-badge--turn",
+          (state.phase === "bid1" || state.phase === "bid2" || state.phase === "play") &&
+            state.turnIdx === sIdx,
+        );
+        setClassFlag(seatBadgeEls[i], "eu-bot-badge--out", state.sittingOutIdx === sIdx);
+      }
+
+      // Phase label
+      const phaseNames: Record<typeof state.phase, string> = {
+        bid1: `Bid Round 1 · ${state.seats[state.turnIdx]?.name ?? ""}`,
+        bid2: `Bid Round 2 · ${state.seats[state.turnIdx]?.name ?? ""}`,
+        dealerDiscard: "Dealer Discard 1",
+        play: state.turnIdx === 0 ? "Your Turn" : `${state.seats[state.turnIdx]?.name}'s Turn`,
+        trickWait: "Trick Complete",
+        handOver: "Hand Complete",
+        gameOver: "Match Complete",
+      };
+      setText(phasePillEl, phaseNames[state.phase]);
+      setText(
+        trickNumEl,
+        state.phase === "play" || state.phase === "trickWait"
+          ? `Trick ${state.trickNumber + 1}/5`
+          : state.phase === "handOver" || state.phase === "gameOver"
+            ? "Done"
+            : "Bid",
+      );
+
+      // Upcard / Kitty slot
+      if (state.upcard) {
+        const key = state.upcardFaceUp ? state.upcard.id : "BACK";
+        if (upcardImg.dataset.key !== key) {
+          upcardImg.dataset.key = key;
+          upcardImg.src = cardSrc(state.upcardFaceUp ? stdCardImage(state.upcard) : "back.png");
+          upcardImg.alt = state.upcardFaceUp ? `Kitty upcard: ${stdCardName(state.upcard)}` : "Kitty";
+          setClassFlag(upcardImg, "hidden", false);
+          animateCardFlip(upcardSlot);
+        }
+      } else {
+        upcardImg.dataset.key = "";
+        setClassFlag(upcardImg, "hidden", true);
+      }
+
+      // Center trick cards
+      const shownTrick =
+        state.phase === "trickWait" ? state.lastCompletedTrick : state.trick;
+      const playBySeat = new Map<number, StdCard>();
+      for (const p of shownTrick) playBySeat.set(p.seatIdx, p.card);
+
+      for (let s = 0; s < 4; s++) {
+        const card = playBySeat.get(s) ?? null;
+        const img = trickImgs[s];
+        const slot = trickSlots[s];
+        if (!card) {
+          if (img.dataset.key !== "") {
+            img.dataset.key = "";
+            setClassFlag(img, "hidden", true);
+          }
+          setClassFlag(slot, "eu-card-slot--winner", false);
+        } else {
+          if (img.dataset.key !== card.id) {
+            img.dataset.key = card.id;
+            img.src = cardSrc(stdCardImage(card));
+            img.alt = `${state.seats[s].name}: ${stdCardName(card)}`;
+            setClassFlag(img, "hidden", false);
+            animateCardFlip(slot);
+          }
+          setClassFlag(
+            slot,
+            "eu-card-slot--winner",
+            state.phase === "trickWait" && state.lastTrickWinnerIdx === s,
+          );
+        }
+      }
+
+      // Player hand
+      const isPlayerDiscard = state.phase === "dealerDiscard";
+      const playableIds = new Set(getPlayableEuchreCardIds(state, 0));
+      const desired = state.seats[0].hand.map((c) => {
+        const el = getPlayerCardEl(c);
+        const canClick = isPlayerDiscard || (state.phase === "play" && state.turnIdx === 0 && playableIds.has(c.id));
+        const isTrump = state.trump !== null && effectiveSuit(c, state.trump) === state.trump;
+        setClassFlag(el, "eu-card--playable", canClick);
+        setClassFlag(el, "eu-card--trump", isTrump);
+        setClassFlag(
+          el,
+          "eu-card--disabled",
+          (state.phase === "play" && state.turnIdx === 0 && !playableIds.has(c.id)) ||
+            state.sittingOutIdx === 0,
+        );
+        return el;
+      });
+      reconcileChildren(playerHandEl, desired);
+
+      // Bid / Hand Over Bars
+      const showBid1 = state.phase === "bid1" && state.turnIdx === 0;
+      const showBid2 = state.phase === "bid2" && state.turnIdx === 0;
+      const showHandOver = state.phase === "handOver";
+      setClassFlag(bidBar, "hidden", !(showBid1 || showBid2 || showHandOver));
+      setClassFlag(bid1Box, "hidden", !showBid1);
+      setClassFlag(bid2Box, "hidden", !showBid2);
+      setClassFlag(handOverBox, "hidden", !showHandOver);
+
+      if (showBid1 && state.upcard) {
+        const suitName = `${SUIT_SYMBOLS[state.upcard.suit]} ${SUIT_NAMES[state.upcard.suit]}`;
+        setText(btnOrder, state.dealerIdx === 0 ? `Pick Up ${suitName}` : `Order Up ${suitName}`);
+      }
+      if (showBid2) {
+        const allowed = new Set(getAllowedRound2Suits(state));
+        suitBtns.forEach((b) => {
+          const s = b.dataset.euSuit as Suit;
+          setClassFlag(b, "hidden", !allowed.has(s));
+        });
+        // Stick the dealer: hide Pass if player is dealer
+        setClassFlag(btnPass2, "hidden", state.dealerIdx === 0);
+      }
+      if (showHandOver) {
+        setText(handSummaryEl, state.lastHandResult);
+      }
+
+      // Game Over overlay
+      if (state.phase === "gameOver" && state.winnerTeam) {
+        if (!recordedWin) {
+          recordedWin = true;
+          if (state.winnerTeam === "us") stats.wins++;
+          else stats.losses++;
+          saveStats();
+          setText(recordEl, `${stats.wins}/${stats.losses}`);
+        }
+        setText(winTitle, state.winnerTeam === "us" ? "You & North Win!" : "West & East Win");
+        setText(winMsg, state.lastHandResult);
+        setText(winUs, String(state.scores.us));
+        setText(winThem, String(state.scores.them));
+        setClassFlag(winOverlay, "hidden", false);
+      } else {
+        setClassFlag(winOverlay, "hidden", true);
+      }
+
+      syncIncrementalLog(
+        logEl,
+        state.log.map((e) => ({ id: e.id, message: e.message, tone: e.tone, badge: e.badge })),
+        renderedLogIds,
+        resetLog,
+      );
+    };
+
+    const stepLoop = () => {
+      clearTimer();
+      if (state.phase === "handOver" || state.phase === "gameOver" || state.phase === "dealerDiscard") {
+        if (state.phase === "dealerDiscard") {
+          setText(statusEl, "You picked up the kitty card — click 1 card in your hand to discard.");
+        }
+        return;
+      }
+
+      if (state.phase === "trickWait") {
+        setText(statusEl, `${state.seats[state.lastTrickWinnerIdx].name} won the trick.`);
+        botTimerId = window.setTimeout(() => {
+          resolveEuchreTrick(state);
+          sync();
+          stepLoop();
+        }, 760);
+        return;
+      }
+
+      if (state.turnIdx !== 0) {
+        const seatIdx = state.turnIdx;
+        const name = state.seats[seatIdx].name;
+        setText(
+          statusEl,
+          state.phase === "play" ? `${name} is playing...` : `${name} is bidding...`,
+        );
+        botTimerId = window.setTimeout(() => {
+          if (state.turnIdx !== seatIdx) return;
+          if (state.phase === "bid1") {
+            const dec = chooseBotBid1(state, seatIdx);
+            if (dec.orderUp) orderUpTrump(state, seatIdx, dec.alone);
+            else passBid(state, seatIdx);
+          } else if (state.phase === "bid2") {
+            const dec = chooseBotBid2(state, seatIdx);
+            if (dec.suit) callTrumpRound2(state, seatIdx, dec.suit, dec.alone);
+            else passBid(state, seatIdx);
+          } else if (state.phase === "play") {
+            const cid = chooseBotEuchrePlay(state, seatIdx);
+            playEuchreCard(state, seatIdx, cid);
+          }
+          sync();
+          stepLoop();
+        }, 460);
+        return;
+      }
+
+      // Player's turn
+      if (state.phase === "bid1" && state.upcard) {
+        setText(statusEl, `Order up ${stdCardName(state.upcard)} or pass?`);
+      } else if (state.phase === "bid2") {
+        setText(
+          statusEl,
+          state.dealerIdx === 0
+            ? "Stick the Dealer — choose any remaining suit for trump."
+            : "Name a trump suit or pass.",
+        );
+      } else if (state.phase === "play") {
+        setText(
+          statusEl,
+          state.trick.length === 0 ? "Your lead! Play any card." : "Your turn — follow suit if able.",
+        );
+      }
+    };
+
+    const onPlayerCardClick = (card: StdCard) => {
+      if (state.phase === "dealerDiscard") {
+        if (submitDealerDiscard(state, card.id)) {
+          sync();
+          stepLoop();
+        }
+        return;
+      }
+
+      if (state.phase === "play" && state.turnIdx === 0) {
+        const res = playEuchreCard(state, 0, card.id);
+        if (!res.ok) return;
+        sync();
+        stepLoop();
+      }
+    };
+
+    btnOrder.addEventListener("click", () => {
+      if (orderUpTrump(state, 0, false)) {
+        sync();
+        stepLoop();
+      }
+    });
+    btnOrderAlone.addEventListener("click", () => {
+      if (orderUpTrump(state, 0, true)) {
+        sync();
+        stepLoop();
+      }
+    });
+    btnPass1.addEventListener("click", () => {
+      if (passBid(state, 0)) {
+        sync();
+        stepLoop();
+      }
+    });
+
+    suitBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const suit = btn.dataset.euSuit as Suit | undefined;
+        if (!suit) return;
+        if (callTrumpRound2(state, 0, suit, chkAlone.checked)) {
+          chkAlone.checked = false;
+          sync();
+          stepLoop();
+        }
+      });
+    });
+
+    btnPass2.addEventListener("click", () => {
+      if (passBid(state, 0)) {
+        chkAlone.checked = false;
+        sync();
+        stepLoop();
+      }
+    });
+
+    btnNextHand.addEventListener("click", () => {
+      clearTimer();
+      dealNextEuchreHand(state);
+      sync();
+      stepLoop();
+    });
+
+    const startFresh = () => {
+      clearTimer();
+      recordedWin = false;
+      chkAlone.checked = false;
+      state = createEuchreGame();
+      sync(true);
+      stepLoop();
+    };
+
+    btnNew.addEventListener("click", startFresh);
+    btnWinNew.addEventListener("click", startFresh);
+
+    sync(true);
+    stepLoop();
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => requestAnimationFrame(initEuchre));
+  } else {
+    requestAnimationFrame(initEuchre);
+  }
+</script>

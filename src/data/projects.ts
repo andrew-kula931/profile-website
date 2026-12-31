@@ -38,10 +38,10 @@ export const projects: ProjectItem[] = [
     tags: ["Version Control", "Chart & Doc Editors", "Change Tracking", "Modular Architecture"],
     aspectRatio: "16 / 10",
     slides: [
-      { src: "/profile-website/lot_lwcf.png", alt: "Record data page" },
-      { src: "/profile-website/lot_charts.png", alt: "Record chart editor page" },
-      { src: "/profile-website/lot_document_editor.png", alt: "Record document editor page" },
-      { src: "/profile-website/lot_export_all.png", alt: "Record export all modal" },
+      { src: "/profile-website/projects/lot_lwcf.png", alt: "Record data page" },
+      { src: "/profile-website/projects/lot_charts.png", alt: "Record chart editor page" },
+      { src: "/profile-website/projects/lot_document_editor.png", alt: "Record document editor page" },
+      { src: "/profile-website/projects/lot_export_all.png", alt: "Record export all modal" },
     ],
   },
   {
@@ -62,9 +62,9 @@ export const projects: ProjectItem[] = [
     tags: ["Invoices", "Order Receipts", "Staff Requests", "Multi-App Suite"],
     aspectRatio: "16 / 10",
     slides: [
-      { src: "/profile-website/PurchaseOrder.png", alt: "Purchase Order Details Page" },
-      { src: "/profile-website/po_main_list.png", alt: "Purchase Order Main List Page" },
-      { src: "/profile-website/po_add_ticket.png", alt: "Purchase Order Add Ticket Page" },
+      { src: "/profile-website/projects/PurchaseOrder.png", alt: "Purchase Order Details Page" },
+      { src: "/profile-website/projects/po_main_list.png", alt: "Purchase Order Main List Page" },
+      { src: "/profile-website/projects/po_add_ticket.png", alt: "Purchase Order Add Ticket Page" },
     ],
   },
   {
@@ -85,9 +85,9 @@ export const projects: ProjectItem[] = [
     tags: ["Access Control", "Cron Jobs", "Org Settings", "Backend Automation"],
     aspectRatio: "16 / 10",
     slides: [
-      { src: "/profile-website/admin_team.png", alt: "Administration team management page" },
-      { src: "/profile-website/admin_cron_job.png", alt: "Administration cron job management page" },
-      { src: "/profile-website/admin_line_items.png", alt: "Administration line item maintenance page" },
+      { src: "/profile-website/projects/admin_team.png", alt: "Administration team management page" },
+      { src: "/profile-website/projects/admin_cron_job.png", alt: "Administration cron job management page" },
+      { src: "/profile-website/projects/admin_line_items.png", alt: "Administration line item maintenance page" },
     ],
   },
   {
@@ -108,10 +108,10 @@ export const projects: ProjectItem[] = [
     tags: ["Mobile-First", "Realtime Messaging", "Image Editor", "Team Architecture"],
     aspectRatio: "12 / 10",
     slides: [
-      { src: "/profile-website/lift_up_home.png", alt: "Lift Up Home page" },
-      { src: "/profile-website/LiftUp.png", alt: "Lift Up messaging page" },
-      { src: "/profile-website/lift_up_teams.png", alt: "Lift Up teams menu" },
-      { src: "/profile-website/lift_up_image_editor.png", alt: "Lift Up image editor" },
+      { src: "/profile-website/projects/lift_up_home.png", alt: "Lift Up Home page" },
+      { src: "/profile-website/projects/LiftUp.png", alt: "Lift Up messaging page" },
+      { src: "/profile-website/projects/lift_up_teams.png", alt: "Lift Up teams menu" },
+      { src: "/profile-website/projects/lift_up_image_editor.png", alt: "Lift Up image editor" },
     ],
   },
   {
@@ -131,15 +131,15 @@ export const projects: ProjectItem[] = [
     aspectRatio: "12 / 10",
     slides: [
       {
-        src: "/profile-website/webVis_bpd.png",
+        src: "/profile-website/projects/webVis_bpd.png",
         alt: "Algorithm Visualization Backtracks Per Depth Editor Page",
       },
       {
-        src: "/profile-website/webVis_ipd.png",
+        src: "/profile-website/projects/webVis_ipd.png",
         alt: "Algorithm Visualization Instantiations Per Depth Editor Page",
       },
       {
-        src: "/profile-website/webVis_multi_page.png",
+        src: "/profile-website/projects/webVis_multi_page.png",
         alt: "Algorithm Visualization editor with a grid of charts",
       },
     ],
