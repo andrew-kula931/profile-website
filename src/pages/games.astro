@@ -10,6 +10,8 @@ import Hearts from "../components/hearts.astro";
 import Gin from "../components/gin.astro";
 import Euchre from "../components/euchre.astro";
 import Chess from "../components/chess.astro";
+import Minesweeper from "../components/minesweeper.astro";
+import Mancala from "../components/mancala.astro";
 ---
 
 <Layout title="Games | Andrew Kula">
@@ -124,6 +126,28 @@ import Chess from "../components/chess.astro";
           >
             Chess
           </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-minesweeper"
+            data-game-tab="minesweeper"
+            aria-controls="panel-minesweeper"
+            aria-selected="false"
+            class="game-tab-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition-all cursor-pointer sm:px-3"
+          >
+            Minesweeper
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-mancala"
+            data-game-tab="mancala"
+            aria-controls="panel-mancala"
+            aria-selected="false"
+            class="game-tab-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition-all cursor-pointer sm:px-3"
+          >
+            Mancala
+          </button>
         </div>
       </header>
 
@@ -193,6 +217,24 @@ import Chess from "../components/chess.astro";
       >
         <Chess />
       </div>
+
+      <div
+        id="panel-minesweeper"
+        role="tabpanel"
+        aria-labelledby="tab-minesweeper"
+        class="hidden"
+      >
+        <Minesweeper />
+      </div>
+
+      <div
+        id="panel-mancala"
+        role="tabpanel"
+        aria-labelledby="tab-mancala"
+        class="hidden"
+      >
+        <Mancala />
+      </div>
     </main>
 
     <Footer />
@@ -239,7 +281,9 @@ import Chess from "../components/chess.astro";
       | "hearts"
       | "gin"
       | "euchre"
-      | "chess";
+      | "chess"
+      | "minesweeper"
+      | "mancala";
 
     const SUBTITLES: Record<GameId, string> = {
       solitaire: "Classic Klondike Solitaire",
@@ -250,6 +294,8 @@ import Chess from "../components/chess.astro";
       gin: "Gin Rummy to 100",
       euchre: "Partnership Euchre to 10",
       chess: "Classic Chess vs Bot",
+      minesweeper: "Classic Minesweeper",
+      mancala: "Classic Kalah Mancala vs Bot",
     };
 
     const isGameId = (v: string | null | undefined): v is GameId =>
@@ -260,7 +306,9 @@ import Chess from "../components/chess.astro";
       v === "hearts" ||
       v === "gin" ||
       v === "euchre" ||
-      v === "chess";
+      v === "chess" ||
+      v === "minesweeper" ||
+      v === "mancala";
 
     const initGameTabs = () => {
       initGameAssetCache("/profile-website");
@@ -276,6 +324,8 @@ import Chess from "../components/chess.astro";
         gin: document.getElementById("panel-gin"),
         euchre: document.getElementById("panel-euchre"),
         chess: document.getElementById("panel-chess"),
+        minesweeper: document.getElementById("panel-minesweeper"),
+        mancala: document.getElementById("panel-mancala"),
       };
       const subtitle = document.getElementById("games-subtitle");
       if (tabs.length === 0) return;

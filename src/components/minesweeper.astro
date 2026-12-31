@@ -1,0 +1,932 @@
+---
+---
+
+<section
+  id="minesweeper-root"
+  class="flex flex-col gap-3 sm:gap-4"
+  aria-label="Minesweeper Game"
+>
+  <!-- Top HUD & Controls -->
+  <div
+    class="flex flex-col gap-2.5 rounded-xl border border-stone-300/80 bg-stone-50/90 p-3 shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-slate-900/85 sm:p-3.5"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Stats -->
+      <div
+        class="flex flex-wrap items-center gap-3 sm:gap-5 font-mono text-xs sm:text-sm"
+        aria-live="off"
+      >
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+            Mines
+          </span>
+          <span
+            id="ms-mines-left"
+            class="min-w-[3ch] font-bold tabular-nums text-rose-600 dark:text-rose-400"
+          >
+            10
+          </span>
+        </div>
+
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+            Time
+          </span>
+          <span
+            id="ms-time"
+            class="min-w-[3ch] font-bold tabular-nums text-stone-900 dark:text-white"
+          >
+            000
+          </span>
+        </div>
+
+        <div class="flex items-baseline gap-1.5 border-l border-stone-300/80 pl-3 dark:border-slate-700">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+            Best
+          </span>
+          <span
+            id="ms-best"
+            class="font-bold tabular-nums text-blue-600 dark:text-sky-400"
+          >
+            --
+          </span>
+        </div>
+
+        <div class="hidden sm:flex items-baseline gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+            Wins
+          </span>
+          <span
+            id="ms-wins"
+            class="font-bold tabular-nums text-emerald-600 dark:text-emerald-400"
+          >
+            0
+          </span>
+        </div>
+      </div>
+
+      <!-- Difficulty Selector -->
+      <div
+        role="group"
+        aria-label="Minesweeper difficulty"
+        class="inline-flex rounded-lg border border-stone-300/80 bg-stone-200/70 p-0.5 dark:border-slate-700 dark:bg-slate-800/80"
+      >
+        <button
+          type="button"
+          data-ms-diff="beginner"
+          aria-pressed="true"
+          class="ms-mode-btn rounded-md px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer"
+        >
+          9×9
+        </button>
+        <button
+          type="button"
+          data-ms-diff="intermediate"
+          aria-pressed="false"
+          class="ms-mode-btn rounded-md px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer"
+        >
+          16×16
+        </button>
+        <button
+          type="button"
+          data-ms-diff="expert"
+          aria-pressed="false"
+          class="ms-mode-btn rounded-md px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer"
+        >
+          30×16
+        </button>
+      </div>
+    </div>
+
+    <!-- Action Bar -->
+    <div
+      class="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200/90 pt-2.5 dark:border-slate-800"
+    >
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button type="button" id="ms-new" class="ms-btn ms-btn--primary">
+          <span id="ms-face-badge" class="inline-flex items-center">New Game</span>
+        </button>
+
+        <!-- Tap Action Toggle (great for mobile & single-button trackpads) -->
+        <div
+          role="group"
+          aria-label="Tap action mode"
+          class="inline-flex rounded-lg border border-stone-300/80 bg-stone-200/70 p-0.5 dark:border-slate-700 dark:bg-slate-800/80"
+        >
+          <button
+            type="button"
+            id="ms-mode-dig"
+            aria-pressed="true"
+            class="ms-mode-btn rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold cursor-pointer"
+          >
+            Dig
+          </button>
+          <button
+            type="button"
+            id="ms-mode-flag"
+            aria-pressed="false"
+            class="ms-mode-btn rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold cursor-pointer"
+          >
+            Flag
+          </button>
+        </div>
+
+        <button type="button" id="ms-hint" class="ms-btn" title="Logical hint (H)">
+          Hint
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span
+          id="ms-pill"
+          class="ms-pill ms-pill--ready"
+        >
+          Ready
+        </span>
+        <span
+          id="ms-status"
+          role="status"
+          aria-live="polite"
+          class="text-xs font-medium text-stone-600 dark:text-slate-300"
+        >
+          First click is always a safe opening!
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minesweeper Felt / Board Container -->
+  <div
+    class="relative overflow-hidden rounded-2xl border border-stone-400/60 bg-stone-300/85 p-2.5 shadow-xl dark:border-slate-700/80 dark:bg-slate-900 sm:p-4"
+  >
+    <div class="ms-board-scroll mx-auto flex justify-center overflow-x-auto pb-1">
+      <div
+        id="ms-grid"
+        class="ms-grid select-none"
+        role="grid"
+        aria-label="Minesweeper grid"
+      ></div>
+    </div>
+
+    <!-- End Game Banner (non-blocking compact overlay option OR neat top/bottom pill + modal) -->
+    <div
+      id="ms-end-overlay"
+      class="ms-end-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ms-end-title"
+    >
+      <div
+        class="flex w-full max-w-xs flex-col items-center gap-3 rounded-2xl border border-amber-300/60 bg-stone-50/95 p-5 text-center shadow-2xl backdrop-blur-md dark:border-amber-400/40 dark:bg-slate-900/95"
+      >
+        <h2 id="ms-end-title" class="text-xl font-bold text-stone-900 dark:text-white">
+          Cleared!
+        </h2>
+        <p id="ms-end-msg" class="text-xs text-stone-600 dark:text-slate-300"></p>
+        <div
+          class="grid w-full grid-cols-2 gap-2 rounded-xl border border-stone-200 bg-stone-100/80 p-2.5 font-mono text-xs dark:border-slate-800 dark:bg-slate-800/70"
+        >
+          <div>
+            <div class="text-[10px] uppercase text-stone-400">Time</div>
+            <div id="ms-end-time" class="font-bold text-stone-900 dark:text-white">0s</div>
+          </div>
+          <div>
+            <div class="text-[10px] uppercase text-stone-400">Best</div>
+            <div id="ms-end-best" class="font-bold text-blue-600 dark:text-sky-400">--</div>
+          </div>
+        </div>
+        <div class="flex w-full gap-2">
+          <button
+            type="button"
+            id="ms-end-inspect"
+            class="ms-btn flex-1 justify-center"
+          >
+            Inspect Board
+          </button>
+          <button
+            type="button"
+            id="ms-end-new"
+            class="ms-btn ms-btn--primary flex-1 justify-center"
+          >
+            Play Again
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules & Shortcuts -->
+  <details
+    class="group rounded-xl border border-stone-300/80 bg-stone-50/85 text-sm text-stone-700 dark:border-slate-700/80 dark:bg-slate-900/75 dark:text-slate-300"
+  >
+    <summary
+      class="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 font-medium text-stone-800 dark:text-slate-200"
+    >
+      <span>Rules &amp; Controls</span>
+      <svg
+        class="h-4 w-4 transition-transform duration-200 group-open:rotate-180"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+      </svg>
+    </summary>
+    <div
+      class="space-y-2 border-t border-stone-200/80 px-4 py-3 text-xs leading-relaxed dark:border-slate-800"
+    >
+      <ul class="list-disc space-y-1 pl-4">
+        <li>
+          <strong>Safe First Click:</strong> Your opening click and its immediate neighbors never contain mines.
+        </li>
+        <li>
+          <strong>Flagging:</strong> Right-click on desktop, long-press on touchscreens, or switch to <strong>Flag</strong> mode above the board.
+        </li>
+        <li>
+          <strong>Chording:</strong> Click or double-click a revealed number when it has the exact matching count of adjacent flags to clear all remaining neighbors at once.
+        </li>
+      </ul>
+      <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
+        <span class="ms-kbd">F Dig / Flag</span>
+        <span class="ms-kbd">H Hint</span>
+        <span class="ms-kbd">N New Game</span>
+      </div>
+    </div>
+  </details>
+</section>
+
+<style>
+  .ms-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(120, 113, 108, 0.32);
+    background: rgba(245, 245, 244, 0.95);
+    padding: 0.36rem 0.68rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgb(41, 37, 36);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 130ms ease, opacity 130ms ease;
+  }
+  .ms-btn:disabled { cursor: not-allowed; opacity: 0.42; }
+  .ms-btn--primary { border-color: rgb(29, 78, 216); background: rgb(37, 99, 235); color: #fff; }
+  :global(.dark) .ms-btn { border-color: rgba(71, 85, 105, 0.8); background: rgba(30, 41, 59, 0.9); color: rgb(226, 232, 240); }
+  :global(.dark) .ms-btn--primary { border-color: rgb(56, 189, 248); background: rgb(37, 99, 235); color: #fff; }
+
+  .ms-mode-btn { color: rgb(87, 83, 78); transition: all 120ms ease; }
+  .ms-mode-btn[aria-pressed="true"] { background: rgb(41, 37, 36); color: rgb(250, 250, 249); }
+  :global(.dark) .ms-mode-btn { color: rgb(148, 163, 184); }
+  :global(.dark) .ms-mode-btn[aria-pressed="true"] { background: rgb(37, 99, 235); color: #fff; }
+
+  .ms-pill {
+    border-radius: 9999px;
+    padding: 0.16rem 0.56rem;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .ms-pill--ready { background: rgba(14, 165, 233, 0.16); color: rgb(3, 105, 161); }
+  :global(.ms-pill--won) { background: rgba(16, 185, 129, 0.18); color: rgb(5, 150, 105); }
+  :global(.ms-pill--lost) { background: rgba(244, 63, 94, 0.18); color: rgb(225, 29, 72); }
+  :global(.dark) .ms-pill--ready { color: rgb(56, 189, 248); }
+  :global(.dark) :global(.ms-pill--won) { color: rgb(52, 211, 153); }
+  :global(.dark) :global(.ms-pill--lost) { color: rgb(253, 164, 175); }
+
+  .ms-kbd {
+    border-radius: 0.375rem;
+    border: 1px solid rgba(120, 113, 108, 0.35);
+    background: rgba(231, 229, 228, 0.7);
+    padding: 0.15rem 0.45rem;
+  }
+  :global(.dark) .ms-kbd {
+    border-color: rgba(71, 85, 105, 0.8);
+    background: rgba(30, 41, 59, 0.9);
+    color: rgb(226, 232, 240);
+  }
+
+  .ms-grid {
+    display: grid;
+    gap: 2px;
+    padding: 6px;
+    border-radius: 0.75rem;
+    background: rgba(87, 83, 78, 0.35);
+    border: 1px solid rgba(120, 113, 108, 0.45);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.18);
+  }
+  :global(.dark) .ms-grid {
+    background: rgba(2, 6, 23, 0.75);
+    border-color: rgba(51, 65, 85, 0.8);
+  }
+
+  :global(.ms-cell) {
+    width: var(--ms-cell-size, 32px);
+    height: var(--ms-cell-size, 32px);
+    border-radius: 0.3rem;
+    border: none;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-weight: 800;
+    font-size: calc(var(--ms-cell-size, 32px) * 0.52);
+    line-height: 1;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    transition: background-color 90ms ease, transform 90ms ease, box-shadow 90ms ease;
+  }
+
+  :global(.ms-cell--hidden) {
+    background: linear-gradient(180deg, #fafaf9 0%, #d6d3d1 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 1px 2px rgba(0, 0, 0, 0.18);
+    cursor: pointer;
+  }
+  :global(.ms-cell--hidden:hover) {
+    filter: brightness(1.04);
+  }
+  :global(.dark) :global(.ms-cell--hidden) {
+    background: linear-gradient(180deg, #475569 0%, #334155 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+
+  :global(.ms-cell--revealed) {
+    background: #e7e5e4;
+    box-shadow: inset 0 0 0 1px rgba(120, 113, 108, 0.25);
+    cursor: default;
+  }
+  :global(.dark) :global(.ms-cell--revealed) {
+    background: #0f172a;
+    box-shadow: inset 0 0 0 1px rgba(51, 65, 85, 0.65);
+  }
+
+  :global(.ms-cell--chordable) {
+    cursor: pointer;
+  }
+
+  :global(.ms-cell--chord-preview) {
+    background: rgba(56, 189, 248, 0.35) !important;
+    transform: scale(0.94);
+  }
+
+  :global(.ms-cell--exploded) {
+    background: #ef4444 !important;
+    color: #fff !important;
+  }
+
+  :global(.ms-cell--wrong-flag) {
+    background: rgba(244, 63, 94, 0.28) !important;
+  }
+
+  :global(.ms-cell--hint) {
+    box-shadow: 0 0 0 2px #38bdf8, inset 0 0 0 2px #38bdf8 !important;
+  }
+
+  /* Classic Minesweeper digit palette */
+  :global(.ms-n-1) { color: #2563eb; }
+  :global(.ms-n-2) { color: #16a34a; }
+  :global(.ms-n-3) { color: #dc2626; }
+  :global(.ms-n-4) { color: #1e3a8a; }
+  :global(.ms-n-5) { color: #991b1b; }
+  :global(.ms-n-6) { color: #0d9488; }
+  :global(.ms-n-7) { color: #1c1917; }
+  :global(.ms-n-8) { color: #64748b; }
+
+  :global(.dark) :global(.ms-n-1) { color: #60a5fa; }
+  :global(.dark) :global(.ms-n-2) { color: #4ade80; }
+  :global(.dark) :global(.ms-n-3) { color: #f87171; }
+  :global(.dark) :global(.ms-n-4) { color: #818cf8; }
+  :global(.dark) :global(.ms-n-5) { color: #fb923c; }
+  :global(.dark) :global(.ms-n-6) { color: #2dd4bf; }
+  :global(.dark) :global(.ms-n-7) { color: #e2e8f0; }
+  :global(.dark) :global(.ms-n-8) { color: #94a3b8; }
+
+  .ms-end-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(4px);
+  }
+  .ms-end-overlay.hidden {
+    display: none !important;
+  }
+</style>
+
+<script>
+  import { animateCardPop, setAttr, setClassFlag, setText } from "../lib/card_utils";
+  import {
+    type MineDifficulty,
+    type MinesweeperState,
+    MINE_DIFFICULTIES,
+    chordCell,
+    createMinesweeperGame,
+    findMinesweeperHint,
+    getNeighborIndices,
+    revealCell,
+    toggleFlag,
+  } from "../lib/minesweeper";
+
+  const STATS_KEY = "minesweeper_stats_v1";
+
+  interface StoredMineStats {
+    difficulty: MineDifficulty;
+    wins: number;
+    best: Partial<Record<MineDifficulty, number>>;
+  }
+
+  const FLAG_SVG =
+    '<svg viewBox="0 0 24 24" class="w-[62%] h-[62%] pointer-events-none" aria-hidden="true"><path d="M6 3v18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 4l11 4.2L7 12.6z" fill="#ef4444" stroke="#b91c1c" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+
+  const MINE_SVG =
+    '<svg viewBox="0 0 24 24" class="w-[64%] h-[64%] pointer-events-none" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.9 2.9M16.2 16.2l2.9 2.9M19.1 4.9l-2.9 2.9M7.8 16.2l-2.9 2.9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10.2" cy="10.2" r="1.4" fill="#fff" opacity="0.6"/></svg>';
+
+  const WRONG_FLAG_SVG =
+    '<svg viewBox="0 0 24 24" class="w-[64%] h-[64%] pointer-events-none" aria-hidden="true"><path d="M6 4v16" stroke="currentColor" stroke-width="1.8" opacity="0.5"/><path d="M7 5l9 3.4L7 12z" fill="#ef4444" opacity="0.55"/><path d="M5 5l14 14M19 5L5 19" stroke="#e11d48" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
+  const initMinesweeper = () => {
+    const root = document.getElementById("minesweeper-root");
+    if (!root) return;
+
+    const gridEl = document.getElementById("ms-grid")!;
+    const minesLeftEl = document.getElementById("ms-mines-left")!;
+    const timeEl = document.getElementById("ms-time")!;
+    const bestEl = document.getElementById("ms-best")!;
+    const winsEl = document.getElementById("ms-wins")!;
+    const pillEl = document.getElementById("ms-pill")!;
+    const statusEl = document.getElementById("ms-status")!;
+
+    const btnNew = document.getElementById("ms-new") as HTMLButtonElement;
+    const btnModeDig = document.getElementById("ms-mode-dig") as HTMLButtonElement;
+    const btnModeFlag = document.getElementById("ms-mode-flag") as HTMLButtonElement;
+    const btnHint = document.getElementById("ms-hint") as HTMLButtonElement;
+    const diffBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-ms-diff]"));
+
+    const endOverlay = document.getElementById("ms-end-overlay")!;
+    const endTitle = document.getElementById("ms-end-title")!;
+    const endMsg = document.getElementById("ms-end-msg")!;
+    const endTime = document.getElementById("ms-end-time")!;
+    const endBest = document.getElementById("ms-end-best")!;
+    const btnEndInspect = document.getElementById("ms-end-inspect") as HTMLButtonElement;
+    const btnEndNew = document.getElementById("ms-end-new") as HTMLButtonElement;
+
+    const loadStats = (): StoredMineStats => {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        if (raw) {
+          const p = JSON.parse(raw) as Partial<StoredMineStats>;
+          const diff: MineDifficulty =
+            p.difficulty === "beginner" || p.difficulty === "intermediate" || p.difficulty === "expert"
+              ? p.difficulty
+              : "beginner";
+          return {
+            difficulty: diff,
+            wins: typeof p.wins === "number" ? p.wins : 0,
+            best: p.best && typeof p.best === "object" ? p.best : {},
+          };
+        }
+      } catch {}
+      return { difficulty: "beginner", wins: 0, best: {} };
+    };
+
+    const saveStats = () => {
+      try {
+        localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+      } catch {}
+    };
+
+    const stats = loadStats();
+    let state: MinesweeperState = createMinesweeperGame(stats.difficulty);
+    let flagMode = false;
+    let elapsed = 0;
+    let timerId: number | null = null;
+    let renderedDiff: MineDifficulty | null = null;
+
+    // Persistent cell button pool + render state signatures so only changed cells ever update
+    const cellEls: HTMLButtonElement[] = [];
+    const cellKeys: string[] = [];
+    let chordPreviewIndices: number[] = [];
+    let longPressTimer: number | null = null;
+    let longPressHandled = false;
+    let pressStartX = 0;
+    let pressStartY = 0;
+
+    const formatPad3 = (n: number) => String(Math.max(-99, Math.min(999, n))).padStart(3, "0");
+
+    const stopTimer = () => {
+      if (timerId !== null) {
+        window.clearInterval(timerId);
+        timerId = null;
+      }
+    };
+
+    const startTimer = () => {
+      if (timerId !== null) return;
+      timerId = window.setInterval(() => {
+        if (state.status !== "playing") {
+          stopTimer();
+          return;
+        }
+        elapsed = Math.min(999, elapsed + 1);
+        setText(timeEl, formatPad3(elapsed));
+      }, 1000);
+    };
+
+    const clearChordPreview = () => {
+      if (chordPreviewIndices.length === 0) return;
+      for (const idx of chordPreviewIndices) {
+        const el = cellEls[idx];
+        if (el) setClassFlag(el, "ms-cell--chord-preview", false);
+      }
+      chordPreviewIndices = [];
+    };
+
+    const syncGridLayout = () => {
+      const cfg = MINE_DIFFICULTIES[state.difficulty];
+      const cellSize =
+        state.difficulty === "beginner"
+          ? "clamp(30px, 8.5vw, 40px)"
+          : state.difficulty === "intermediate"
+            ? "clamp(25px, 4.8vw, 32px)"
+            : "clamp(24px, 2.8vw, 29px)";
+      gridEl.style.setProperty("--ms-cell-size", cellSize);
+      gridEl.style.gridTemplateColumns = `repeat(${cfg.cols}, var(--ms-cell-size))`;
+
+      if (renderedDiff === state.difficulty && cellEls.length === cfg.rows * cfg.cols) {
+        return;
+      }
+
+      renderedDiff = state.difficulty;
+      gridEl.innerHTML = "";
+      cellEls.length = 0;
+      cellKeys.length = 0;
+
+      const total = cfg.rows * cfg.cols;
+      const frag = document.createDocumentFragment();
+      for (let idx = 0; idx < total; idx++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ms-cell ms-cell--hidden";
+        btn.dataset.msIdx = String(idx);
+        btn.setAttribute("role", "gridcell");
+
+        btn.addEventListener("pointerdown", (e) => onCellPointerDown(e, idx));
+        btn.addEventListener("click", (e) => onCellClick(e, idx));
+        btn.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          handleToggleFlag(idx);
+        });
+
+        frag.appendChild(btn);
+        cellEls.push(btn);
+        cellKeys.push("");
+      }
+      gridEl.appendChild(frag);
+    };
+
+    const syncSingleCell = (idx: number, animate = false) => {
+      const cell = state.cells[idx];
+      const el = cellEls[idx];
+      if (!cell || !el) return;
+
+      const isHint = state.hintIndex === idx;
+      let key: string;
+      if (cell.exploded) {
+        key = "x";
+      } else if (cell.wrongFlag) {
+        key = "w";
+      } else if (cell.flagged) {
+        key = isHint ? "f:h" : "f";
+      } else if (cell.revealed) {
+        key = cell.isMine ? "m" : `r:${cell.adjacent}`;
+      } else {
+        key = isHint ? "h:h" : "h";
+      }
+
+      if (cellKeys[idx] === key) return;
+      const prevKey = cellKeys[idx];
+      cellKeys[idx] = key;
+
+      setClassFlag(el, "ms-cell--hidden", !cell.revealed && !cell.exploded && !cell.wrongFlag);
+      setClassFlag(el, "ms-cell--revealed", cell.revealed && !cell.exploded);
+      setClassFlag(el, "ms-cell--exploded", cell.exploded);
+      setClassFlag(el, "ms-cell--wrong-flag", cell.wrongFlag);
+      setClassFlag(el, "ms-cell--hint", isHint);
+      setClassFlag(el, "ms-cell--chordable", cell.revealed && cell.adjacent > 0);
+
+      for (let n = 1; n <= 8; n++) {
+        const cls = `ms-n-${n}`;
+        const active = cell.revealed && !cell.isMine && cell.adjacent === n;
+        setClassFlag(el, cls, active);
+      }
+
+      if (cell.exploded || (cell.revealed && cell.isMine)) {
+        el.innerHTML = MINE_SVG;
+        el.classList.add("text-stone-900", "dark:text-slate-100");
+        setAttr(el, "aria-label", `Row ${cell.row + 1} Col ${cell.col + 1}: Mine`);
+      } else if (cell.wrongFlag) {
+        el.innerHTML = WRONG_FLAG_SVG;
+        setAttr(el, "aria-label", `Row ${cell.row + 1} Col ${cell.col + 1}: Wrong flag`);
+      } else if (cell.flagged) {
+        el.innerHTML = FLAG_SVG;
+        el.classList.remove("text-stone-900", "dark:text-slate-100");
+        setAttr(el, "aria-label", `Row ${cell.row + 1} Col ${cell.col + 1}: Flagged`);
+      } else if (cell.revealed) {
+        el.classList.remove("text-stone-900", "dark:text-slate-100");
+        el.textContent = cell.adjacent > 0 ? String(cell.adjacent) : "";
+        setAttr(
+          el,
+          "aria-label",
+          `Row ${cell.row + 1} Col ${cell.col + 1}: ${cell.adjacent} adjacent mines`,
+        );
+      } else {
+        el.classList.remove("text-stone-900", "dark:text-slate-100");
+        el.textContent = "";
+        setAttr(el, "aria-label", `Row ${cell.row + 1} Col ${cell.col + 1}: Covered`);
+      }
+
+      if (animate && prevKey !== "" && (cell.flagged || cell.exploded)) {
+        animateCardPop(el);
+      }
+    };
+
+    const syncHUD = () => {
+      const minesLeft = state.totalMines - state.flaggedCount;
+      setText(minesLeftEl, String(minesLeft));
+      setText(timeEl, formatPad3(elapsed));
+
+      const bestVal = stats.best[state.difficulty];
+      setText(bestEl, typeof bestVal === "number" ? `${bestVal}s` : "--");
+      setText(winsEl, String(stats.wins));
+
+      diffBtns.forEach((b) =>
+        setAttr(b, "aria-pressed", String(b.dataset.msDiff === state.difficulty)),
+      );
+      setAttr(btnModeDig, "aria-pressed", String(!flagMode));
+      setAttr(btnModeFlag, "aria-pressed", String(flagMode));
+
+      setClassFlag(pillEl, "ms-pill--ready", state.status === "ready" || state.status === "playing");
+      setClassFlag(pillEl, "ms-pill--won", state.status === "won");
+      setClassFlag(pillEl, "ms-pill--lost", state.status === "lost");
+      setText(
+        pillEl,
+        state.status === "ready"
+          ? "Ready"
+          : state.status === "playing"
+            ? "Playing"
+            : state.status === "won"
+              ? "Cleared!"
+              : "Boom",
+      );
+
+      btnHint.disabled = state.status === "won" || state.status === "lost";
+    };
+
+    const syncChangedCells = (changed: number[], animate = true) => {
+      for (const idx of changed) {
+        syncSingleCell(idx, animate);
+      }
+      syncHUD();
+    };
+
+    const handleEndState = (won: boolean, lost: boolean) => {
+      if (!won && !lost) return;
+      stopTimer();
+      clearChordPreview();
+
+      if (won) {
+        stats.wins++;
+        const prevBest = stats.best[state.difficulty];
+        const isRecord = typeof prevBest !== "number" || elapsed < prevBest;
+        if (isRecord) stats.best[state.difficulty] = elapsed;
+        saveStats();
+        setText(
+          statusEl,
+          isRecord ? `Cleared in ${elapsed}s — New Best Time!` : `Minefield cleared in ${elapsed}s!`,
+        );
+        setText(endTitle, "Minefield Cleared!");
+        setText(
+          endMsg,
+          isRecord
+            ? `New ${MINE_DIFFICULTIES[state.difficulty].label} record!`
+            : `All ${state.totalMines} mines safely isolated.`,
+        );
+      } else {
+        setText(statusEl, "Hit a mine! Red marks wrongly placed flags.");
+        setText(endTitle, "Game Over");
+        setText(endMsg, "You detonated a mine. Try again or inspect the board.");
+      }
+
+      const bestNow = stats.best[state.difficulty];
+      setText(endTime, `${elapsed}s`);
+      setText(endBest, typeof bestNow === "number" ? `${bestNow}s` : "--");
+      syncHUD();
+      setClassFlag(endOverlay, "hidden", false);
+    };
+
+    const handleReveal = (idx: number) => {
+      if (state.status === "won" || state.status === "lost") return;
+      const cell = state.cells[idx];
+      if (!cell) return;
+
+      if (cell.revealed && cell.adjacent > 0) {
+        const res = chordCell(state, idx);
+        if (res.changed.length > 0) {
+          syncChangedCells(res.changed);
+          handleEndState(res.won, res.lost);
+        }
+        return;
+      }
+
+      const res = revealCell(state, idx);
+      if (res.started) {
+        startTimer();
+        setText(statusEl, "Game on — right-click or long-press to flag mines.");
+      }
+      if (res.changed.length > 0) {
+        syncChangedCells(res.changed);
+        handleEndState(res.won, res.lost);
+      }
+    };
+
+    const handleToggleFlag = (idx: number) => {
+      if (state.status === "won" || state.status === "lost") return;
+      const res = toggleFlag(state, idx);
+      if (res.changed.length > 0) {
+        syncChangedCells(res.changed);
+      }
+    };
+
+    const cancelLongPress = () => {
+      if (longPressTimer !== null) {
+        window.clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    };
+
+    const onCellPointerDown = (e: PointerEvent, idx: number) => {
+      clearChordPreview();
+      longPressHandled = false;
+      cancelLongPress();
+
+      const cell = state.cells[idx];
+      if (!cell || state.status === "won" || state.status === "lost") return;
+
+      // Highlight neighbors visually while pressing a revealed number
+      if (cell.revealed && cell.adjacent > 0 && (e.button === 0 || e.button === 1)) {
+        const preview = getNeighborIndices(state.rows, state.cols, idx).filter((n) => {
+          const nc = state.cells[n];
+          return nc && !nc.revealed && !nc.flagged;
+        });
+        for (const pIdx of preview) {
+          setClassFlag(cellEls[pIdx], "ms-cell--chord-preview", true);
+        }
+        chordPreviewIndices = preview;
+        if (e.button === 1) {
+          e.preventDefault();
+          const res = chordCell(state, idx);
+          clearChordPreview();
+          if (res.changed.length > 0) {
+            syncChangedCells(res.changed);
+            handleEndState(res.won, res.lost);
+          }
+        }
+        return;
+      }
+
+      // Long-press on touch toggles flag smoothly without opening cell or firing during scroll
+      if (e.pointerType !== "mouse" && !cell.revealed && !flagMode) {
+        pressStartX = e.clientX;
+        pressStartY = e.clientY;
+        longPressTimer = window.setTimeout(() => {
+          longPressTimer = null;
+          longPressHandled = true;
+          handleToggleFlag(idx);
+        }, 360);
+      }
+    };
+
+    window.addEventListener("pointermove", (e) => {
+      if (longPressTimer !== null && Math.hypot(e.clientX - pressStartX, e.clientY - pressStartY) > 8) {
+        cancelLongPress();
+      }
+    });
+    window.addEventListener("pointerup", () => {
+      cancelLongPress();
+      clearChordPreview();
+    });
+    window.addEventListener("pointercancel", () => {
+      cancelLongPress();
+      clearChordPreview();
+    });
+
+    const onCellClick = (e: MouseEvent, idx: number) => {
+      if (longPressHandled) {
+        longPressHandled = false;
+        e.preventDefault();
+        return;
+      }
+      const cell = state.cells[idx];
+      if (!cell) return;
+      if (flagMode && !cell.revealed) {
+        handleToggleFlag(idx);
+      } else {
+        handleReveal(idx);
+      }
+    };
+
+    const startFresh = (diff: MineDifficulty = state.difficulty) => {
+      stopTimer();
+      cancelLongPress();
+      clearChordPreview();
+      stats.difficulty = diff;
+      saveStats();
+      state = createMinesweeperGame(diff);
+      elapsed = 0;
+      setClassFlag(endOverlay, "hidden", true);
+      syncGridLayout();
+      for (let i = 0; i < state.cells.length; i++) {
+        syncSingleCell(i, false);
+      }
+      syncHUD();
+      setText(statusEl, "First click is always a safe opening!");
+    };
+
+    btnNew.addEventListener("click", () => startFresh(state.difficulty));
+    btnEndNew.addEventListener("click", () => startFresh(state.difficulty));
+    btnEndInspect.addEventListener("click", () => setClassFlag(endOverlay, "hidden", true));
+
+    diffBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const d = btn.dataset.msDiff as MineDifficulty | undefined;
+        if (!d) return;
+        startFresh(d);
+      });
+    });
+
+    btnModeDig.addEventListener("click", () => {
+      flagMode = false;
+      syncHUD();
+    });
+    btnModeFlag.addEventListener("click", () => {
+      flagMode = true;
+      syncHUD();
+    });
+
+    btnHint.addEventListener("click", () => {
+      const hint = findMinesweeperHint(state);
+      if (!hint) return;
+      const oldHint = state.hintIndex;
+      state.hintIndex = hint.index;
+      const changed = [hint.index];
+      if (oldHint !== null && oldHint !== hint.index) changed.push(oldHint);
+      syncChangedCells(changed, true);
+      setText(statusEl, `${hint.reason} (${hint.kind === "flag" ? "Flag" : "Safe"})`);
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (root.offsetParent === null) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === "n") {
+        e.preventDefault();
+        startFresh(state.difficulty);
+      } else if (k === "f") {
+        e.preventDefault();
+        flagMode = !flagMode;
+        syncHUD();
+      } else if (k === "h") {
+        e.preventDefault();
+        btnHint.click();
+      }
+    });
+
+    startFresh(stats.difficulty);
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => requestAnimationFrame(initMinesweeper));
+  } else {
+    requestAnimationFrame(initMinesweeper);
+  }
+</script>

@@ -1,0 +1,942 @@
+---
+---
+
+<section
+  id="mancala-root"
+  class="flex flex-col gap-3 sm:gap-4"
+  aria-label="Mancala Game"
+>
+  <!-- Top HUD & Controls -->
+  <div
+    class="flex flex-col gap-2.5 rounded-xl border border-stone-300/80 bg-stone-50/90 p-3 shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-slate-900/85 sm:p-3.5"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <div
+        class="flex flex-wrap items-center gap-3 sm:gap-5 font-mono text-xs sm:text-sm"
+        aria-live="off"
+      >
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+            You
+          </span>
+          <span
+            id="mc-score-player"
+            class="min-w-[2ch] font-bold tabular-nums text-sky-600 dark:text-sky-400"
+          >
+            0
+          </span>
+        </div>
+
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+            Bot
+          </span>
+          <span
+            id="mc-score-bot"
+            class="min-w-[2ch] font-bold tabular-nums text-amber-600 dark:text-amber-400"
+          >
+            0
+          </span>
+        </div>
+
+        <div class="flex items-baseline gap-1.5 border-l border-stone-300/80 pl-3 dark:border-slate-700">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+            Moves
+          </span>
+          <span
+            id="mc-moves"
+            class="font-bold tabular-nums text-stone-900 dark:text-white"
+          >
+            0
+          </span>
+        </div>
+
+        <div class="hidden sm:flex items-baseline gap-1.5 border-l border-stone-300/80 pl-3 dark:border-slate-700">
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 dark:text-slate-400">
+            W/L/D
+          </span>
+          <span
+            id="mc-record"
+            class="font-bold tabular-nums text-emerald-600 dark:text-emerald-400"
+          >
+            0/0/0
+          </span>
+        </div>
+      </div>
+
+      <!-- Seeds/Pit + Difficulty Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div
+          role="group"
+          aria-label="Stones per pit"
+          class="inline-flex rounded-lg border border-stone-300/80 bg-stone-200/70 p-0.5 dark:border-slate-700 dark:bg-slate-800/80"
+        >
+          <button type="button" data-mc-seeds="3" aria-pressed="false" class="mc-mode-btn rounded-md px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer">
+            3/pit
+          </button>
+          <button type="button" data-mc-seeds="4" aria-pressed="true" class="mc-mode-btn rounded-md px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer">
+            4/pit
+          </button>
+          <button type="button" data-mc-seeds="5" aria-pressed="false" class="mc-mode-btn rounded-md px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer">
+            5/pit
+          </button>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Bot difficulty"
+          class="inline-flex rounded-lg border border-stone-300/80 bg-stone-200/70 p-0.5 dark:border-slate-700 dark:bg-slate-800/80"
+        >
+          <button type="button" data-mc-diff="casual" aria-pressed="false" class="mc-mode-btn rounded-md px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer">
+            Casual
+          </button>
+          <button type="button" data-mc-diff="tactical" aria-pressed="true" class="mc-mode-btn rounded-md px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer">
+            Tactical
+          </button>
+          <button type="button" data-mc-diff="master" aria-pressed="false" class="mc-mode-btn rounded-md px-2 py-1 font-mono text-[11px] font-semibold cursor-pointer">
+            Master
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200/90 pt-2.5 dark:border-slate-800"
+    >
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button type="button" id="mc-new" class="mc-btn mc-btn--primary">
+          New Game
+        </button>
+        <button type="button" id="mc-undo" class="mc-btn" disabled title="Undo last turn (Ctrl+Z)">
+          Undo
+        </button>
+        <button type="button" id="mc-hint" class="mc-btn" title="Suggest best pit (H)">
+          Hint
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="mc-turn-pill" class="mc-turn-pill mc-turn-pill--player">
+          Your Turn
+        </span>
+        <span
+          id="mc-status"
+          role="status"
+          aria-live="polite"
+          class="text-xs font-medium text-stone-600 dark:text-slate-300"
+        >
+          Pick any pit on your bottom row to sow counter-clockwise.
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Carved Mancala Board -->
+  <div
+    class="relative overflow-hidden rounded-2xl border border-amber-900/45 bg-gradient-to-b from-amber-900 via-amber-950 to-stone-950 p-3 shadow-2xl dark:border-amber-500/25 sm:p-5"
+  >
+    <div class="mb-2 flex items-center justify-between px-2 font-mono text-[11px] text-amber-200/80">
+      <span>← Bot sows counter-clockwise</span>
+      <span id="mc-preview-chip" class="min-h-[1rem] text-sky-300 font-semibold"></span>
+      <span>Your side sows →</span>
+    </div>
+
+    <!-- 8-column Mancala Board Grid: [Bot Store (13)] + [6 columns] + [Player Store (6)] -->
+    <div
+      id="mc-board"
+      class="mx-auto grid max-w-4xl grid-cols-[minmax(48px,0.9fr)_repeat(6,minmax(0,1fr))_minmax(48px,0.9fr)] grid-rows-2 gap-1.5 sm:gap-3"
+      role="region"
+      aria-label="Mancala Board"
+    >
+      <!-- Bot Store (Index 13, spans 2 rows on left) -->
+      <div
+        id="mc-pit-13"
+        data-mc-pit="13"
+        class="mc-store mc-store--bot row-span-2"
+        aria-label="Bot Store"
+      >
+        <span class="mc-store-label text-amber-300">Bot</span>
+        <div data-mc-beads class="mc-beads mc-beads--store"></div>
+        <span data-mc-count class="mc-count mc-count--store">0</span>
+      </div>
+
+      <!-- Top Row: Bot Pits 12, 11, 10, 9, 8, 7 (counter-clockwise right-to-left) -->
+      {[12, 11, 10, 9, 8, 7].map((idx) => (
+        <div
+          id={`mc-pit-${idx}`}
+          data-mc-pit={idx}
+          class="mc-pit mc-pit--bot"
+          aria-label={`Bot Pit ${idx - 6}`}
+        >
+          <span data-mc-count class="mc-count mc-count--top">4</span>
+          <div data-mc-beads class="mc-beads"></div>
+        </div>
+      ))}
+
+      <!-- Player Store (Index 6, spans 2 rows on right) -->
+      <div
+        id="mc-pit-6"
+        data-mc-pit="6"
+        class="mc-store mc-store--player row-span-2 col-start-8 row-start-1"
+        aria-label="Your Store"
+      >
+        <span class="mc-store-label text-sky-300">You</span>
+        <div data-mc-beads class="mc-beads mc-beads--store"></div>
+        <span data-mc-count class="mc-count mc-count--store">0</span>
+      </div>
+
+      <!-- Bottom Row: Player Pits 0, 1, 2, 3, 4, 5 (left-to-right toward Player Store) -->
+      {[0, 1, 2, 3, 4, 5].map((idx) => (
+        <button
+          type="button"
+          id={`mc-pit-${idx}`}
+          data-mc-pit={idx}
+          data-mc-player-pit={idx}
+          class="mc-pit mc-pit--player"
+          aria-label={`Your Pit ${idx + 1}`}
+        >
+          <div data-mc-beads class="mc-beads"></div>
+          <span data-mc-count class="mc-count mc-count--bottom">4</span>
+        </button>
+      ))}
+    </div>
+
+    <!-- Win Overlay -->
+    <div
+      id="mc-win-overlay"
+      class="mc-win-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mc-win-title"
+    >
+      <div
+        class="flex w-full max-w-xs flex-col items-center gap-3.5 rounded-2xl border border-amber-300/60 bg-stone-50/95 p-5 text-center shadow-2xl backdrop-blur-md dark:border-amber-400/40 dark:bg-slate-900/95"
+      >
+        <h2 id="mc-win-title" class="text-xl font-bold text-stone-900 dark:text-white">
+          You Win!
+        </h2>
+        <p id="mc-win-msg" class="text-xs text-stone-600 dark:text-slate-300"></p>
+        <div
+          class="grid w-full grid-cols-2 gap-2 rounded-xl border border-stone-200 bg-stone-100/80 p-2.5 font-mono text-xs dark:border-slate-800 dark:bg-slate-800/70"
+        >
+          <div>
+            <div class="text-[10px] uppercase text-sky-600 dark:text-sky-400 font-bold">You</div>
+            <div id="mc-win-player" class="text-base font-bold text-stone-900 dark:text-white">0</div>
+          </div>
+          <div>
+            <div class="text-[10px] uppercase text-amber-600 dark:text-amber-400 font-bold">Bot</div>
+            <div id="mc-win-bot" class="text-base font-bold text-stone-900 dark:text-white">0</div>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="mc-win-new"
+          class="mc-btn mc-btn--primary w-full justify-center"
+        >
+          Play Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Move Log & Rules -->
+  <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+    <details
+      open
+      class="group rounded-xl border border-stone-300/80 bg-stone-50/85 text-sm text-stone-700 dark:border-slate-700/80 dark:bg-slate-900/75 dark:text-slate-300"
+    >
+      <summary
+        class="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 font-medium text-stone-800 dark:text-slate-200"
+      >
+        <span>Move Log</span>
+        <svg class="h-4 w-4 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </summary>
+      <ul
+        id="mc-log"
+        class="max-h-40 space-y-1 overflow-y-auto border-t border-stone-200/80 px-4 py-2.5 font-mono text-xs dark:border-slate-800"
+      ></ul>
+    </details>
+
+    <details
+      class="group rounded-xl border border-stone-300/80 bg-stone-50/85 text-sm text-stone-700 dark:border-slate-700/80 dark:bg-slate-900/75 dark:text-slate-300"
+    >
+      <summary
+        class="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 font-medium text-stone-800 dark:text-slate-200"
+      >
+        <span>Mancala Rules</span>
+        <svg class="h-4 w-4 transition-transform duration-200 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </summary>
+      <div
+        class="space-y-1.5 border-t border-stone-200/80 px-4 py-3 text-xs leading-relaxed dark:border-slate-800"
+      >
+        <ul class="list-disc space-y-1 pl-4">
+          <li><strong>Sowing:</strong> Pick any non-empty pit on your bottom row; drop 1 stone counter-clockwise into each pit and your right store, skipping the bot's store.</li>
+          <li><strong>Free Turn:</strong> If your last stone lands in your right store, take another turn immediately!</li>
+          <li><strong>Capture:</strong> If your last stone lands in an empty pit on your side and the opposite pit has stones, capture all of them plus your stone into your store.</li>
+          <li><strong>End Sweep:</strong> When either row is completely empty, remaining stones on the other row go to that side's store. Highest store wins!</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</section>
+
+<style>
+  .mc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(120, 113, 108, 0.32);
+    background: rgba(245, 245, 244, 0.95);
+    padding: 0.36rem 0.68rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgb(41, 37, 36);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 130ms ease, opacity 130ms ease;
+  }
+  .mc-btn:disabled { cursor: not-allowed; opacity: 0.42; }
+  .mc-btn--primary { border-color: rgb(29, 78, 216); background: rgb(37, 99, 235); color: #fff; }
+  :global(.dark) .mc-btn { border-color: rgba(71, 85, 105, 0.8); background: rgba(30, 41, 59, 0.9); color: rgb(226, 232, 240); }
+  :global(.dark) .mc-btn--primary { border-color: rgb(56, 189, 248); background: rgb(37, 99, 235); color: #fff; }
+
+  .mc-mode-btn { color: rgb(87, 83, 78); transition: all 120ms ease; }
+  .mc-mode-btn[aria-pressed="true"] { background: rgb(41, 37, 36); color: rgb(250, 250, 249); }
+  :global(.dark) .mc-mode-btn { color: rgb(148, 163, 184); }
+  :global(.dark) .mc-mode-btn[aria-pressed="true"] { background: rgb(37, 99, 235); color: #fff; }
+
+  .mc-turn-pill {
+    border-radius: 9999px;
+    padding: 0.16rem 0.58rem;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .mc-turn-pill--player { background: rgba(56, 189, 248, 0.18); color: rgb(2, 132, 199); }
+  :global(.mc-turn-pill--bot) { background: rgba(245, 158, 11, 0.2); color: rgb(217, 119, 6); }
+  :global(.mc-turn-pill--done) { background: rgba(16, 185, 129, 0.2); color: rgb(5, 150, 105); }
+  :global(.dark) .mc-turn-pill--player { color: rgb(56, 189, 248); }
+  :global(.dark) :global(.mc-turn-pill--bot) { color: rgb(251, 191, 36); }
+  :global(.dark) :global(.mc-turn-pill--done) { color: rgb(52, 211, 153); }
+
+  .mc-store,
+  .mc-pit {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 1.25rem;
+    background: radial-gradient(circle at 50% 45%, rgba(28, 16, 9, 0.85), rgba(15, 8, 4, 0.96));
+    box-shadow: inset 0 5px 14px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(251, 191, 36, 0.18);
+    border: 1.5px solid rgba(180, 118, 52, 0.35);
+    padding: 0.35rem 0.25rem;
+    transition: transform 130ms ease, box-shadow 130ms ease, border-color 130ms ease;
+  }
+
+  .mc-pit {
+    min-height: 76px;
+  }
+  @media (min-width: 640px) {
+    .mc-pit {
+      min-height: 102px;
+      padding: 0.5rem 0.4rem;
+      border-radius: 1.5rem;
+    }
+  }
+
+  .mc-store {
+    border-radius: 1.75rem;
+    padding: 0.55rem 0.3rem;
+  }
+
+  .mc-pit--player {
+    cursor: pointer;
+  }
+  .mc-pit--player:disabled {
+    cursor: default;
+    opacity: 0.78;
+  }
+  .mc-pit--playable:hover {
+    border-color: rgba(56, 189, 248, 0.85);
+    box-shadow: inset 0 5px 14px rgba(0, 0, 0, 0.72), 0 0 12px rgba(56, 189, 248, 0.35);
+    transform: translateY(-2px);
+  }
+
+  :global(.mc-pit--sow-active) {
+    border-color: #fde047 !important;
+    box-shadow: inset 0 5px 14px rgba(0, 0, 0, 0.72), 0 0 14px rgba(250, 204, 21, 0.6) !important;
+  }
+
+  :global(.mc-pit--preview-target) {
+    border-color: #38bdf8 !important;
+    box-shadow: inset 0 5px 14px rgba(0, 0, 0, 0.72), 0 0 12px rgba(56, 189, 248, 0.5) !important;
+  }
+
+  :global(.mc-pit--capture) {
+    border-color: #34d399 !important;
+    box-shadow: inset 0 5px 14px rgba(0, 0, 0, 0.72), 0 0 16px rgba(52, 211, 153, 0.65) !important;
+  }
+
+  :global(.mc-pit--hint) {
+    border-color: #38bdf8 !important;
+    box-shadow: inset 0 0 0 2px #38bdf8, 0 0 14px rgba(56, 189, 248, 0.55) !important;
+  }
+
+  .mc-store-label {
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .mc-count {
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #fef3c7;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 0.05rem 0.4rem;
+    border-radius: 9999px;
+    line-height: 1.3;
+    pointer-events: none;
+  }
+  .mc-count--store {
+    font-size: 0.85rem;
+    padding: 0.1rem 0.5rem;
+  }
+
+  .mc-beads {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    gap: 2.5px;
+    flex: 1 1 auto;
+    width: 100%;
+    padding: 2px;
+    pointer-events: none;
+  }
+
+  :global(.mc-bead) {
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    box-shadow: inset -2px -2px 3px rgba(0, 0, 0, 0.42), inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.65), 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+  @media (min-width: 640px) {
+    :global(.mc-bead) {
+      width: 11px;
+      height: 11px;
+    }
+  }
+
+  :global(.mc-bead--0) { background: #38bdf8; }
+  :global(.mc-bead--1) { background: #34d399; }
+  :global(.mc-bead--2) { background: #f59e0b; }
+  :global(.mc-bead--3) { background: #f472b6; }
+  :global(.mc-bead--4) { background: #a78bfa; }
+  :global(.mc-bead--5) { background: #f87171; }
+
+  .mc-win-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(4px);
+  }
+  .mc-win-overlay.hidden {
+    display: none !important;
+  }
+</style>
+
+<script>
+  import {
+    animateCardPop,
+    prefersReducedMotion,
+    setAttr,
+    setClassFlag,
+    setText,
+    syncIncrementalLog,
+  } from "../lib/card_utils";
+  import {
+    type MancalaDifficulty,
+    type MancalaPlayer,
+    type MancalaState,
+    BOARD_SIZE,
+    BOT_STORE,
+    PLAYER_STORE,
+    applyMancalaMove,
+    chooseBestMancalaMove,
+    createMancalaGame,
+    getLegalPits,
+    previewPlayerPit,
+    undoToPlayerTurn,
+  } from "../lib/mancala";
+
+  const STATS_KEY = "mancala_stats_v1";
+
+  interface StoredMancalaStats {
+    wins: number;
+    losses: number;
+    draws: number;
+    difficulty: MancalaDifficulty;
+    seedsPerPit: number;
+  }
+
+  const initMancala = () => {
+    const root = document.getElementById("mancala-root");
+    if (!root) return;
+
+    const scorePlayerEl = document.getElementById("mc-score-player")!;
+    const scoreBotEl = document.getElementById("mc-score-bot")!;
+    const movesEl = document.getElementById("mc-moves")!;
+    const recordEl = document.getElementById("mc-record")!;
+    const turnPillEl = document.getElementById("mc-turn-pill")!;
+    const statusEl = document.getElementById("mc-status")!;
+    const previewChipEl = document.getElementById("mc-preview-chip")!;
+    const logEl = document.getElementById("mc-log")!;
+
+    const btnNew = document.getElementById("mc-new") as HTMLButtonElement;
+    const btnUndo = document.getElementById("mc-undo") as HTMLButtonElement;
+    const btnHint = document.getElementById("mc-hint") as HTMLButtonElement;
+    const seedBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-mc-seeds]"));
+    const diffBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-mc-diff]"));
+
+    const winOverlay = document.getElementById("mc-win-overlay")!;
+    const winTitle = document.getElementById("mc-win-title")!;
+    const winMsg = document.getElementById("mc-win-msg")!;
+    const winPlayer = document.getElementById("mc-win-player")!;
+    const winBot = document.getElementById("mc-win-bot")!;
+    const btnWinNew = document.getElementById("mc-win-new") as HTMLButtonElement;
+
+    const loadStats = (): StoredMancalaStats => {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        if (raw) {
+          const p = JSON.parse(raw) as Partial<StoredMancalaStats>;
+          const diff: MancalaDifficulty =
+            p.difficulty === "casual" || p.difficulty === "tactical" || p.difficulty === "master"
+              ? p.difficulty
+              : "tactical";
+          const seeds = p.seedsPerPit === 3 || p.seedsPerPit === 4 || p.seedsPerPit === 5 ? p.seedsPerPit : 4;
+          return {
+            wins: typeof p.wins === "number" ? p.wins : 0,
+            losses: typeof p.losses === "number" ? p.losses : 0,
+            draws: typeof p.draws === "number" ? p.draws : 0,
+            difficulty: diff,
+            seedsPerPit: seeds,
+          };
+        }
+      } catch {}
+      return { wins: 0, losses: 0, draws: 0, difficulty: "tactical", seedsPerPit: 4 };
+    };
+
+    const saveStats = () => {
+      try {
+        localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+      } catch {}
+    };
+
+    const stats = loadStats();
+    let nextStarter: MancalaPlayer = "player";
+    let state: MancalaState = createMancalaGame(stats.seedsPerPit, nextStarter);
+    let hintPit: number | null = null;
+    let previewLandingPit: number | null = null;
+    let activeTimers: number[] = [];
+    let isAnimating = false;
+    let recordedGameOver = false;
+    const renderedLogIds = new Set<number>();
+
+    // Pre-indexed persistent pit containers & cached stone counts (zero full-board rebuilds)
+    const pitEls = Array.from({ length: BOARD_SIZE }, (_, idx) =>
+      document.getElementById(`mc-pit-${idx}`)!,
+    );
+    const beadBoxes = pitEls.map((el) => el.querySelector<HTMLElement>("[data-mc-beads]")!);
+    const countEls = pitEls.map((el) => el.querySelector<HTMLElement>("[data-mc-count]")!);
+    const displayedCounts = new Array<number>(BOARD_SIZE).fill(-1);
+
+    const clearTimers = () => {
+      for (const id of activeTimers) window.clearTimeout(id);
+      activeTimers = [];
+      isAnimating = false;
+    };
+
+    const scheduleTimer = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(fn, ms);
+      activeTimers.push(id);
+    };
+
+    /**
+     * Incrementally adds or removes only the stone delta in a single pit without recreating untouched stones.
+     */
+    const syncPitCount = (pitIdx: number, targetCount: number, highlight = false) => {
+      const prevCount = displayedCounts[pitIdx];
+      if (prevCount !== targetCount) {
+        displayedCounts[pitIdx] = targetCount;
+        setText(countEls[pitIdx], String(targetCount));
+
+        const box = beadBoxes[pitIdx];
+        const current = box.children.length;
+        // Cap rendered physical bead elements cleanly at 36 while number shows exact stone count
+        const desiredVisual = Math.min(36, Math.max(0, targetCount));
+
+        if (desiredVisual > current) {
+          for (let i = current; i < desiredVisual; i++) {
+            const bead = document.createElement("span");
+            const colorVariant = (pitIdx * 3 + i) % 6;
+            bead.className = `mc-bead mc-bead--${colorVariant}`;
+            box.appendChild(bead);
+          }
+        } else if (desiredVisual < current) {
+          for (let i = current; i > desiredVisual; i--) {
+            box.lastElementChild?.remove();
+          }
+        }
+      }
+
+      if (highlight) {
+        animateCardPop(pitEls[pitIdx]);
+      }
+    };
+
+    const syncPitHighlightsAndHUD = (
+      activeSowPit: number | null = null,
+      capturePit: number | null = null,
+      resetLog = false,
+    ) => {
+      const canHumanClick = !isAnimating && !state.finished && state.turn === "player";
+
+      for (let idx = 0; idx < BOARD_SIZE; idx++) {
+        const el = pitEls[idx];
+        const isHumanPit = idx >= 0 && idx <= 5;
+        if (isHumanPit) {
+          const playable = canHumanClick && state.pits[idx] > 0;
+          const btn = el as HTMLButtonElement;
+          if (btn.disabled !== !playable) btn.disabled = !playable;
+          setClassFlag(el, "mc-pit--playable", playable);
+        }
+        setClassFlag(el, "mc-pit--sow-active", activeSowPit === idx);
+        setClassFlag(el, "mc-pit--preview-target", previewLandingPit === idx);
+        setClassFlag(el, "mc-pit--capture", capturePit === idx);
+        setClassFlag(el, "mc-pit--hint", hintPit === idx);
+      }
+
+      setText(scorePlayerEl, String(displayedCounts[PLAYER_STORE] >= 0 ? displayedCounts[PLAYER_STORE] : state.pits[PLAYER_STORE]));
+      setText(scoreBotEl, String(displayedCounts[BOT_STORE] >= 0 ? displayedCounts[BOT_STORE] : state.pits[BOT_STORE]));
+      setText(movesEl, String(state.moveCount));
+      setText(recordEl, `${stats.wins}/${stats.losses}/${stats.draws}`);
+
+      seedBtns.forEach((b) =>
+        setAttr(b, "aria-pressed", String(Number(b.dataset.mcSeeds) === stats.seedsPerPit)),
+      );
+      diffBtns.forEach((b) =>
+        setAttr(b, "aria-pressed", String(b.dataset.mcDiff === stats.difficulty)),
+      );
+
+      setClassFlag(turnPillEl, "mc-turn-pill--player", !state.finished && state.turn === "player");
+      setClassFlag(turnPillEl, "mc-turn-pill--bot", !state.finished && state.turn === "bot");
+      setClassFlag(turnPillEl, "mc-turn-pill--done", state.finished);
+      setText(
+        turnPillEl,
+        state.finished ? "Finished" : state.turn === "player" ? "Your Turn" : "Bot's Turn",
+      );
+
+      const canUndo =
+        !isAnimating && state.history.some((snap) => snap.turn === "player");
+      btnUndo.disabled = !canUndo;
+      btnHint.disabled = !canHumanClick;
+
+      syncIncrementalLog(
+        logEl,
+        state.log,
+        renderedLogIds,
+        resetLog,
+      );
+    };
+
+    const syncAllPitsToState = (resetLog = false) => {
+      for (let i = 0; i < BOARD_SIZE; i++) {
+        syncPitCount(i, state.pits[i], false);
+      }
+      syncPitHighlightsAndHUD(null, null, resetLog);
+    };
+
+    const handleMatchFinished = () => {
+      if (!state.finished) return;
+      if (!recordedGameOver) {
+        recordedGameOver = true;
+        if (state.winner === "player") stats.wins++;
+        else if (state.winner === "bot") stats.losses++;
+        else stats.draws++;
+        saveStats();
+      }
+      const pScore = state.pits[PLAYER_STORE];
+      const bScore = state.pits[BOT_STORE];
+      setText(
+        winTitle,
+        state.winner === "player" ? "You Win!" : state.winner === "bot" ? "Bot Wins" : "It's a Draw!",
+      );
+      setText(
+        winMsg,
+        state.winner === "player"
+          ? `You outscored the bot ${pScore} to ${bScore}.`
+          : state.winner === "bot"
+            ? `Bot finished ahead ${bScore} to ${pScore}.`
+            : `Tied at ${pScore} stones each!`,
+      );
+      setText(winPlayer, String(pScore));
+      setText(winBot, String(bScore));
+      setClassFlag(winOverlay, "hidden", false);
+      syncAllPitsToState();
+    };
+
+    const executeAnimatedMove = (pitIdx: number) => {
+      const outcome = applyMancalaMove(state, pitIdx);
+      if (!outcome.ok) return;
+
+      hintPit = null;
+      previewLandingPit = null;
+      setText(previewChipEl, "");
+
+      if (prefersReducedMotion() || outcome.steps.length === 0) {
+        syncAllPitsToState();
+        if (outcome.finished) handleMatchFinished();
+        else if (state.turn === "bot") scheduleBotMove();
+        else setText(statusEl, outcome.extraTurn ? "Free turn! Pick another pit." : "Your turn.");
+        return;
+      }
+
+      isAnimating = true;
+      // 1. Pick up stones from source pit immediately
+      syncPitCount(outcome.sourcePit, 0, true);
+      syncPitHighlightsAndHUD(outcome.sourcePit, null);
+
+      const stepDelay = outcome.steps.length > 9 ? 58 : 92;
+      outcome.steps.forEach((step, idx) => {
+        scheduleTimer(() => {
+          syncPitCount(step.pit, step.stonesAfter, true);
+          syncPitHighlightsAndHUD(step.pit, null);
+
+          if (idx === outcome.steps.length - 1) {
+            // Final stone landed -> resolve capture / sweep / next turn after a brief beat
+            scheduleTimer(() => {
+              const myStore = outcome.actor === "player" ? PLAYER_STORE : BOT_STORE;
+              const didCapture = outcome.capturedAmount > 0;
+              if (didCapture && outcome.capturedFromPit !== null) {
+                syncPitCount(outcome.landingPit, 0, false);
+                syncPitCount(outcome.capturedFromPit, 0, true);
+                syncPitCount(myStore, state.pits[myStore], true);
+              } else {
+                syncAllPitsToState();
+              }
+
+              isAnimating = false;
+              syncAllPitsToState();
+
+              if (outcome.finished) {
+                handleMatchFinished();
+                return;
+              }
+
+              if (outcome.extraTurn) {
+                setText(
+                  statusEl,
+                  outcome.actor === "player"
+                    ? "Landed in your store — Free Turn!"
+                    : "Bot landed in its store — Bot gets a free turn...",
+                );
+              } else if (didCapture) {
+                setText(
+                  statusEl,
+                  outcome.actor === "player"
+                    ? `Captured +${outcome.capturedAmount} stones!`
+                    : `Bot captured +${outcome.capturedAmount} stones.`,
+                );
+              } else {
+                setText(
+                  statusEl,
+                  state.turn === "player" ? "Your turn." : "Bot is thinking...",
+                );
+              }
+
+              syncPitHighlightsAndHUD(null, didCapture ? myStore : null);
+              if (state.turn === "bot") scheduleBotMove();
+            }, stepDelay + 55);
+          }
+        }, (idx + 1) * stepDelay);
+      });
+    };
+
+    const scheduleBotMove = () => {
+      if (state.finished || state.turn !== "bot" || isAnimating) return;
+      setText(statusEl, "Bot is choosing a pit...");
+      scheduleTimer(() => {
+        if (state.finished || state.turn !== "bot") return;
+        const choice = chooseBestMancalaMove(state, stats.difficulty);
+        if (choice !== null) {
+          executeAnimatedMove(choice);
+        }
+      }, 420);
+    };
+
+    const startFresh = (seeds = stats.seedsPerPit) => {
+      clearTimers();
+      stats.seedsPerPit = seeds;
+      saveStats();
+      hintPit = null;
+      previewLandingPit = null;
+      recordedGameOver = false;
+      state = createMancalaGame(seeds, nextStarter);
+      nextStarter = nextStarter === "player" ? "bot" : "player";
+      setClassFlag(winOverlay, "hidden", true);
+      setText(previewChipEl, "");
+      setText(
+        statusEl,
+        state.turn === "player"
+          ? "Pick any pit on your bottom row."
+          : "Bot opens first this match...",
+      );
+      syncAllPitsToState(true);
+      if (state.turn === "bot") scheduleBotMove();
+    };
+
+    // Player pit click & hover previews
+    for (let idx = 0; idx <= 5; idx++) {
+      const pitEl = pitEls[idx];
+      pitEl.addEventListener("click", () => {
+        if (isAnimating || state.finished || state.turn !== "player") return;
+        if (state.pits[idx] <= 0) return;
+        executeAnimatedMove(idx);
+      });
+      pitEl.addEventListener("mouseenter", () => {
+        if (isAnimating || state.finished || state.turn !== "player" || state.pits[idx] <= 0) return;
+        const p = previewPlayerPit(state, idx);
+        if (!p) return;
+        previewLandingPit = p.landingPit;
+        setText(
+          previewChipEl,
+          p.extraTurn
+            ? `Pit ${idx + 1} → Store (+Free Turn!)`
+            : p.capturedAmount > 0
+              ? `Pit ${idx + 1} → Capture +${p.capturedAmount}!`
+              : `Pit ${idx + 1} → Lands in ${p.landingPit <= 5 ? `Your Pit ${p.landingPit + 1}` : `Bot Pit ${p.landingPit - 6}`}`,
+        );
+        syncPitHighlightsAndHUD();
+      });
+      pitEl.addEventListener("mouseleave", () => {
+        if (previewLandingPit !== null) {
+          previewLandingPit = null;
+          setText(previewChipEl, "");
+          syncPitHighlightsAndHUD();
+        }
+      });
+    }
+
+    btnNew.addEventListener("click", () => startFresh(stats.seedsPerPit));
+    btnWinNew.addEventListener("click", () => startFresh(stats.seedsPerPit));
+
+    btnUndo.addEventListener("click", () => {
+      if (isAnimating) return;
+      if (!undoToPlayerTurn(state)) return;
+      hintPit = null;
+      previewLandingPit = null;
+      recordedGameOver = false;
+      setClassFlag(winOverlay, "hidden", true);
+      setText(statusEl, "Move undone — your turn.");
+      syncAllPitsToState();
+    });
+
+    btnHint.addEventListener("click", () => {
+      if (isAnimating || state.finished || state.turn !== "player") return;
+      const best = chooseBestMancalaMove(state, "master");
+      if (best === null) return;
+      hintPit = best;
+      const p = previewPlayerPit(state, best);
+      setText(
+        statusEl,
+        p?.extraTurn
+          ? `Hint: Pit ${best + 1} earns a Free Turn!`
+          : p && p.capturedAmount > 0
+            ? `Hint: Pit ${best + 1} captures +${p.capturedAmount} stones!`
+            : `Hint: Try Pit ${best + 1}.`,
+      );
+      syncPitHighlightsAndHUD();
+    });
+
+    seedBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const s = Number(btn.dataset.mcSeeds);
+        if (s !== 3 && s !== 4 && s !== 5) return;
+        startFresh(s);
+      });
+    });
+
+    diffBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const d = btn.dataset.mcDiff as MancalaDifficulty | undefined;
+        if (!d) return;
+        stats.difficulty = d;
+        saveStats();
+        syncPitHighlightsAndHUD();
+        setText(statusEl, `Bot set to ${d[0].toUpperCase()}${d.slice(1)}.`);
+      });
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (root.offsetParent === null) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        btnUndo.click();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === "h") {
+        e.preventDefault();
+        btnHint.click();
+      } else if (k === "n") {
+        e.preventDefault();
+        btnNew.click();
+      } else if (k >= "1" && k <= "6" && !isAnimating && !state.finished && state.turn === "player") {
+        const idx = Number(k) - 1;
+        if (state.pits[idx] > 0) {
+          e.preventDefault();
+          executeAnimatedMove(idx);
+        }
+      }
+    });
+
+    // Initial render
+    syncAllPitsToState(true);
+    // Flip default starter next match
+    nextStarter = "bot";
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => requestAnimationFrame(initMancala));
+  } else {
+    requestAnimationFrame(initMancala);
+  }
+</script>
